@@ -357,3 +357,25 @@ button.opt:disabled{cursor:default}
 table.ds.prose td:nth-child(n){font-family:var(--font);font-size:14px}
 pre,code,.ln .lc,.answer,input.ans{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
 body,button,input,select{font-feature-settings:"calt" 0,"liga" 0}
+
+/* királynő */
+.board .q{width:30px;height:30px;color:var(--b-ink);filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.board.qb div.qc{cursor:pointer}
+.board.qb div.qc:hover{box-shadow:inset 0 0 0 3px var(--accent-line)}
+.board.qb div.ok{box-shadow:inset 0 0 0 3px var(--ok)} .board.qb div.bad{box-shadow:inset 0 0 0 3px var(--bad)}
+.board div.cur .q{color:var(--accent)}
+.sols{display:flex;flex-wrap:wrap;gap:6px}
+.sols .pill{font-family:var(--mono);font-size:12px;background:var(--panel2);color:var(--muted);border-color:var(--line)}
+.sols .pill.hot{background:var(--ok-soft);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+b.mk{color:var(--accent);background:var(--accent-soft);border-radius:3px}
+.callout.rep{margin:0 0 12px;font-size:14px}
+
+/* dedós oldal */
+.eli .eli-q,.eli .eli-ex{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);margin:8px 0;font-size:15.5px}
+.eli .eli-ex{border-style:dashed}
+.eli-l{display:block;font-size:11.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--accent);margin-bottom:3px}
+.boxes{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin:6px 0 10px}
+.boxes div{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border:1px solid var(--line);border-radius:11px;background:var(--panel);font-size:14px}
+.boxes code{flex:none}
+section.card.eli{scroll-margin-top:130px}
+.board div.tgt{box-shadow:inset 0 0 0 3px var(--warn)}

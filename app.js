@@ -75,7 +75,7 @@ function updateProgress() {
   if (t) t.textContent = `${done}/${tot}`; if (b) b.style.width = (100 * done / tot) + '%';
   document.querySelectorAll('nav.side [data-g]').forEach(el => { const g = +el.dataset.g, ex = A.EXAM.filter(e => e.group === g), d = ex.filter(e => s[e.id]).length; el.textContent = `${d}/${ex.length}`; el.classList.toggle('done', d === ex.length); });
 }
-const head = (t, opts) => `<div class="card-head">${opts.label ? `<span class="badge ${opts.examId ? '' : 'gray'}">${esc(opts.label)}</span>` : ''}<h3>${esc((x => x[0].toUpperCase() + x.slice(1))(t.title.replace(/^\d\. feladat – /, '')))}</h3>${opts.examId && solved()[opts.examId] ? '<span class="badge ok">${I.check} Megoldva</span>' : ''}</div>`;
+const head = (t, opts) => `${opts.reported ? `<div class="callout blue rep"><span class="ci">${I.alert}</span><div><b>Évfolyamtársak szerint előfordult a vizsgán</b> – a mintában nem szerepelt. A feladattípus biztos, a pontos számok (intervallum, Seed, méret) lehet, hogy mások voltak, ezért gyakorold a lenti „Új gyakorló feladat” gombbal is.</div></div>` : ''}<div class="card-head">${opts.label ? `<span class="badge ${opts.examId ? '' : 'gray'}">${esc(opts.label)}</span>` : ''}<h3>${esc((x => x[0].toUpperCase() + x.slice(1))(t.title.replace(/^\d\. feladat – /, '')))}</h3>${opts.examId && solved()[opts.examId] ? '<span class="badge ok">${I.check} Megoldva</span>' : ''}</div>`;
 function okHook(card, opts) { return ok => { if (ok && opts.examId) { markSolved(opts.examId); const h3 = card.querySelector('.card-head'); if (h3 && !h3.querySelector('.ok')) h3.insertAdjacentHTML('beforeend', `<span class="badge ok">${I.check} Megoldva</span>`); } opts.onCheck && opts.onCheck(ok); }; }
 
 /* ---------- generált adatok megjelenítése ---------- */
@@ -86,6 +86,10 @@ function dataView(d) {
   if (d.kind === 'mtx') {
     const t = (M, tgt) => `<div class="scroll"><table class="mini"><tr><th></th>${M[0].map((_, j) => `<th>${j + 1}. oszlop</th>`).join('')}</tr>${M.map((r, i) => `<tr><th>${i + 1}.</th>${r.map((x, j) => `<td class="${tgt && i + 1 === d.row && j + 1 === d.ocol ? 't' : j + 1 === d.col ? 'c' : ''}">${esc(x)}</td>`).join('')}</tr>`).join('')}</table></div>`;
     return `<p><b>Generálás után</b> (sárga: a rendezési oszlop):</p>${t(d.before)}<p><b>Rendezés után</b> (zöld: a keresett elem):</p>${t(d.after, true)}`;
+  }
+  if (d.kind === 'lc') {
+    const isC = { lower: c => c >= 'a' && c <= 'z', upper: c => c >= 'A' && c <= 'Z', digit: c => c >= '0' && c <= '9' }[d.cls];
+    return `<p>A számolt karakterek kiemelve; az utolsó oszlop a sor darabszáma (zöld: a keresett sor).</p><div class="scroll"><table class="mini"><tr><th></th>${d.A[0].map((_, j) => `<th>${j + 1}.</th>`).join('')}<th>DB</th></tr>${d.A.map((r, i) => `<tr class="${i + 1 === d.row ? 't' : ''}"><th>${i + 1}.</th>${r.map(x => `<td>${[...x].map(c => isC(c) ? `<b class="mk">${esc(c)}</b>` : esc(c)).join('')}</td>`).join('')}<td><b>${d.per[i]}</b></td></tr>`).join('')}</table></div>`;
   }
   if (d.kind === 'neptun') return `<p>A rendezett lista (zöld: a keresett hely). Az „eredeti index” mutatja, hányadik generált hallgató volt.</p><div class="scroll"><table class="mini"><tr><th>Hely</th><th>NEPTUN</th><th>JEGY</th><th>eredeti index</th></tr>${d.rows.map(r => `<tr class="${r[0] === d.pos ? 't' : ''}"><td>${r[0]}.</td><td>${esc(r[1])}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</table></div>`;
   return '';
@@ -344,7 +348,104 @@ until VANMEGO OR (IRANY>8)`)}</div></details>`;
   return card;
 }
 
-function anyCard(t, opts) { return t.kind === 'bst' ? bstCard(t, opts) : t.kind === 'knight' ? knightCard(t, opts) : taskCard(t, opts); }
+/* ---------- N királynő ---------- */
+function queensCard(t, opts = {}) {
+  const card = h('div', { class: 'card' });
+  const N = t.N, ev = t.ev, done = okHook(card, opts);
+  const solIdx = []; ev.forEach((e, i) => { if (e.t === 'sol') solIdx.push(i); });
+  card.innerHTML = `
+    ${head(t, opts)}
+    <div class="task">${t.text}</div>
+    <div class="grid2"><div>
+      <div class="mini-h">Kattints a mezőkre a királynők elhelyezéséhez</div>
+      <div class="board qb" data-r="inb" style="grid-template-columns:repeat(${N},auto)"></div>
+      <div class="row"><button data-a="check">Ellenőrzés</button><button class="ghost" data-a="show">Megoldás mutatása</button><button class="ghost" data-a="clear">Törlés</button></div>
+      <div class="fb" data-r="fb"></div>
+    </div><div>
+      <div class="mini-h">Az összes megoldás ebben a sorrendben jön ki</div>
+      <div class="sols">${t.sols.map((s, i) => `<span class="pill ${(t.which === 'last' ? i === t.sols.length - 1 : i === 0) ? 'hot' : ''}">${i + 1}. HOL = [${s.join(', ')}]</span>`).join('')}</div>
+      <p class="hint">A HOL[S] azt mondja meg, hogy az S. sorban (felülről) hányadik oszlopban áll a királynő. ${N}×${N}-es táblán összesen ${t.sols.length} megoldás van; ${t.which === 'last' ? 'az utolsó' : 'az első'} a kiemelt.</p>
+    </div></div>
+    <details open><summary>${I.play}Lépésről lépésre lejátszás</summary><div class="body">
+      <div class="row"><button class="ghost icon" data-a="first">${I.first}</button><button class="ghost icon" data-a="prev">${I.prev}</button><button data-a="next">Következő ${I.next}</button><button class="ghost" data-a="nsol">${I.skip} Következő megoldásig</button><button class="ghost" data-a="last">Utolsó megoldás</button></div>
+      <div class="board" data-r="pb" style="grid-template-columns:repeat(${N},auto)"></div>
+      <div class="status" data-r="st"></div>
+    </div></details>
+    <details><summary>${I.bulb}Hogyan gondolkodj (magyarázat)</summary><div class="body"><ol class="steps">
+      <li><b>Soronként haladunk:</b> a PROBAL(S) eljárás az S. sorba tesz egy királynőt. Minden sorba pontosan egy kerül, ezért elég megmondani, melyik <b>oszlopba</b>: ezt tárolja HOL[S].</li>
+      <li><b>Oszlopok balról jobbra:</b> <code>for O <- 1,N</code> – az S. sorban az 1. oszloptól kezdve próbálkozunk. Egy mező akkor jó, ha az oszlopa és a két átlója is szabad (OSZL, FATL, MATL tömbök).</li>
+      <li><b>Ha jó a mező:</b> lerakjuk a királynőt (feljegyzés), és ha még nincs kész (S < N), jön a következő sor: PROBAL(S+1). Ha S = N, megvan egy teljes megoldás → kiírjuk (MEGOKIIR).</li>
+      <li><b>Visszalépés:</b> a rekurzív hívás után a királynőt mindig <b>levesszük</b> (a feljegyzés törlése), és a ciklus a következő oszloppal folytatódik. Ezért az algoritmus <b>az összes</b> megoldást megtalálja, nem áll meg az elsőnél.</li>
+      <li><b>Sorrend:</b> a megoldások „ábécérendben” jönnek a HOL tömb szerint (először az 1. sor királynője van a legbaloldalibb oszlopban). Az <b>utolsó</b> megoldásnál az 1. sor királynője a lehető legjobbra van.</li>
+      <li><b>Trükk:</b> a tábla tükörszimmetriája miatt az utolsó megoldás az első megoldás tükörképe: első = [${t.sols[0].join(', ')}], utolsó = [${t.sols[t.sols.length - 1].join(', ')}] (minden szám helyett N+1 − szám).</li>
+    </ol></div></details>
+    <details><summary>${I.code}A jegyzet PROBAL eljárása (9. előadás)</summary><div class="body">${codeBlock(`/* Egy királynő elhelyezése az S. sorba */
+PROBAL(S)
+/* Az összes választáson */
+for O <- 1,N
+  /* S. sorba az O. oszlopba téve az S. királynőt */
+  /* Megfelelő? */
+  if NOT OSZL[O] AND NOT FATL[S-O+N] AND NOT MATL[S+O-1]
+    /* Jegyezzük fel */
+    HOL[S] <- O
+    OSZL[O] <- igaz
+    FATL[S-O+N] <- igaz
+    MATL[S+O-1] <- igaz
+    /* A megoldás nem teljes? */
+    if S<N
+      /* Rekurzív hívás */
+      PROBAL(S+1)
+    else
+      MEGOKIIR
+    /* A feljegyzés törlése */
+    OSZL[O] <- hamis
+    FATL[S-O+N] <- hamis
+    MATL[S+O-1] <- hamis`)}</div></details>`;
+  const inb = $('[data-r=inb]', card), pb = $('[data-r=pb]', card), st = $('[data-r=st]', card), fb = $('[data-r=fb]', card);
+  const QSVG = '<svg viewBox="0 0 24 24" class="q"><path d="M4 18h16l1.5-10-5 4L12 5l-4.5 7-5-4z" fill="currentColor"/><rect x="4" y="19.5" width="16" height="2.2" rx="1" fill="currentColor"/></svg>';
+  const cells = [];
+  for (let s = 1; s <= N; s++) for (let o = 1; o <= N; o++) {
+    const d = h('div', { class: ((s + o) % 2 ? 'd' : 'l') + ' qc', 'data-s': s, 'data-o': o }); d.onclick = () => { d.classList.toggle('on'); d.innerHTML = d.classList.contains('on') ? QSVG : ''; d.classList.remove('ok', 'bad'); };
+    inb.appendChild(d); cells.push(d);
+  }
+  const truth = d => t.sol[+d.dataset.s - 1] === +d.dataset.o;
+  let pos = -1;
+  const draw = () => {
+    const hol = new Array(N + 1).fill(0); let last = null;
+    for (let i = 0; i <= pos; i++) { const e = ev[i]; if (e.t === 'put') hol[e.s] = e.o; else if (e.t === 'del') hol[e.s] = 0; last = e; }
+    pb.innerHTML = '';
+    for (let s = 1; s <= N; s++) for (let o = 1; o <= N; o++) {
+      const cls = [(s + o) % 2 ? 'd' : 'l']; if (last && last.s === s && last.o === o) cls.push(last.t === 'del' ? 'back' : last.t === 'try' ? 'tgt' : 'cur');
+      pb.appendChild(h('div', { class: cls.join(' ') }, hol[s] === o ? QSVG : ''));
+    }
+    const holTxt = `HOL = [${hol.slice(1).filter(x => x).join(', ')}]`;
+    if (pos < 0) st.innerHTML = 'Üres tábla. PROBAL(1): az 1. sorban kezdjük.';
+    else if (last.t === 'put') st.innerHTML = `${last.s}. sor, ${last.o}. oszlop szabad → királynő lerakva. ${holTxt}`;
+    else if (last.t === 'try') st.innerHTML = `${last.s}. sor, ${last.o}. oszlop: ütésben van (oszlop vagy átló foglalt) → következő oszlop. ${holTxt}`;
+    else if (last.t === 'del') st.innerHTML = `<b style="color:var(--bad)">Visszalépés:</b> a ${last.s}. sor királynőjét levesszük a(z) ${last.o}. oszlopból. ${holTxt}`;
+    else st.innerHTML = `<b style="color:var(--ok)">${last.k}. MEGOLDÁS:</b> ${holTxt}` + (last.k === t.sols.length ? ' – ez az <b>utolsó</b> megoldás.' : last.k === 1 ? ' – ez az <b>első</b> megoldás.' : '');
+  };
+  draw();
+  card.addEventListener('click', e => {
+    const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+    if (a === 'next' && pos < ev.length - 1) { pos++; draw(); }
+    if (a === 'prev' && pos > -1) { pos--; draw(); }
+    if (a === 'first') { pos = -1; draw(); }
+    if (a === 'nsol') { const nx = solIdx.find(i => i > pos); if (nx !== undefined) { pos = nx; draw(); } }
+    if (a === 'last') { pos = solIdx[solIdx.length - 1]; draw(); }
+    if (a === 'show') cells.forEach(d => { const on = truth(d); d.classList.toggle('on', on); d.innerHTML = on ? QSVG : ''; d.classList.remove('ok', 'bad'); });
+    if (a === 'clear') { cells.forEach(d => { d.classList.remove('on', 'ok', 'bad'); d.innerHTML = ''; }); fb.innerHTML = ''; fb.className = 'fb'; }
+    if (a === 'check') {
+      let bad = 0; cells.forEach(d => { const on = d.classList.contains('on'), want = truth(d); if (on !== want) bad++; if (on) d.classList.toggle('ok', want), d.classList.toggle('bad', !want); });
+      fb.className = 'fb ' + (bad ? 'bad' : 'ok'); fb.innerHTML = bad ? `${I.cross} Nem ez a(z) ${t.which === 'last' ? 'utolsó' : 'első'} megoldás (${bad} mező eltér)` : I.check + ' Helyes!';
+      done(!bad);
+    }
+  });
+  card.check = () => cells.every(d => d.classList.contains('on') === truth(d));
+  return card;
+}
+
+function anyCard(t, opts) { return t.kind === 'bst' ? bstCard(t, opts) : t.kind === 'knight' ? knightCard(t, opts) : t.kind === 'queens' ? queensCard(t, opts) : taskCard(t, opts); }
 
 /* ---------- gyakorló panel ---------- */
 function practicePanel(kinds, title) {
@@ -384,12 +485,13 @@ PAGES.home = () => {
       <div class="stat"><b>${done}/${A.EXAM.length}</b><span>a te haladásod</span></div>
     </div>
   </section>
+  <a class="feature" href="#dedos"><span class="ic">${I.bulb}</span><div><b>Semmit nem értesz? Kezdd a „Mintha dedós lennék” résszel.</b><span>Minden feladat hétköznapi hasonlattal, apró lépésekben, a kód minden sora emberi nyelven.</span></div>${I.arrow}</a>
   <a class="feature" href="#iras"><span class="ic">${I.pen}</span><div><b>Nem megy a táblázat és a kód írása? Kezdd itt.</b><span>Az alapoktól: mi kerül a táblázatba, melyik típus és jelleg, hogyan épül fel az algoritmus, hogyan fut egy ciklus – nyomkövetéssel és közös példával.</span></div>${I.arrow}</a>
   <div class="toc">
     <a href="#f1"><span class="ic">1</span><b>Megszámlálás</b><span>Számjegyek, állítások egy intervallumban</span></a>
     <a href="#f2"><span class="ic">2</span><b>Generált vektor</b><span>NUM_VEKT_GEN + átlag, összeg</span></a>
     <a href="#f3"><span class="ic">3</span><b>Összetett feldolgozás</b><span>Körcikkek, mátrix- és Neptun-rendezés</span></a>
-    <a href="#f4"><span class="ic">4</span><b>Fa és huszár</b><span>Bináris keresőfa, huszár útja</span></a>
+    <a href="#f4"><span class="ic">4</span><b>Fa, huszár, királynő</b><span>Keresőfa, huszár útja, N királynő</span></a>
     <a href="#seged"><span class="ic">${I.file}</span><b>Segédszubrutinok</b><span>Mit tud, hogyan hívd</span></a>
     <a href="#labor"><span class="ic">${I.flask}</span><b>Generátor-labor</b><span>Nézd meg, mit ad egy Seed</span></a>
     <a href="#pszeudo"><span class="ic">${I.braces}</span><b>Pszeudokód-puska</b><span>Jelölések és tételek</span></a>
@@ -582,13 +684,13 @@ const GROUP_INFO = {
   1: ['1. feladat – megszámlálás egy intervallumban', 'Nincs szükség a segédletre: for ciklus az intervallumon, a számjegyeket MOD 10 / DIV 10 adja, a feltételeket logikai műveletekkel kötjük össze.', [['t1', '1. típus']]],
   2: ['2. feladat – NUM_VEKT_GEN + feldolgozás', 'Egy NUM_VEKT_GEN hívás, aztán a klasszikus tételek (összegzés, megszámlálás, átlag, max/min) feltétellel.', [['t2', '2. típus']]],
   3: ['3. feladat – összetett feldolgozás', 'Két vektor párhuzamos feldolgozása, mátrix sorainak rendezése, rendezés két kulccsal – mindig a segédlet generátoraival.', [['t3', '3. típus']]],
-  4: ['4. feladat – keresőfa és huszár útja', 'Papíron végrehajtandó feladatok: pontosan követni kell a tanult algoritmust.', [['bst', 'Bináris keresőfa'], ['knight', 'Huszár útja']]],
+  4: ['4. feladat – keresőfa, huszár útja, királynők', 'Papíron végrehajtandó feladatok: pontosan követni kell a tanult algoritmust.', [['bst', 'Bináris keresőfa'], ['knight', 'Huszár útja'], ['queens', 'N királynő']]],
 };
 function groupPage(g) {
   const [title, lead, kinds] = GROUP_INFO[g];
   const root = h('div');
   root.innerHTML = `<span class="eyebrow">${g}. vizsgafeladat-típus</span><h2>${(x => x[0].toUpperCase() + x.slice(1))(title.replace(/^\d\. feladat – /, ''))}</h2><p class="lead">${lead}</p><div class="section-title"><h3>A vizsgafeladatok megoldása</h3></div>`;
-  A.EXAM.filter(e => e.group === g).forEach((e, i) => root.appendChild(anyCard(e.build(), { label: `Vizsga ${g}/${String.fromCharCode(97 + i)}`, examId: e.id })));
+  A.EXAM.filter(e => e.group === g).forEach((e, i) => root.appendChild(anyCard(e.build(), { label: `Vizsga ${g}/${String.fromCharCode(97 + i)}`, examId: e.id, reported: e.reported })));
   root.appendChild(practicePanel(kinds, 'Gyakorlás'));
   return root;
 }
@@ -603,7 +705,7 @@ function probaInit() {
   const start = seed => {
     $('#pvSeed').value = seed;
     const rng = A.mulberry(seed);
-    const tasks = [A.GEN.t1(rng), A.GEN.t2(rng), A.GEN.t3(rng), rng() < 0.5 ? A.GEN.bst(rng) : A.GEN.knight(rng)];
+    const tasks = [A.GEN.t1(rng), A.GEN.t2(rng), A.GEN.t3(rng), (r => r < 0.4 ? A.GEN.bst(rng) : r < 0.7 ? A.GEN.knight(rng) : A.GEN.queens(rng))(rng())];
     const body = $('#pvBody'); body.innerHTML = '';
     const cards = tasks.map((t, i) => { const c = anyCard(t, { label: `${i + 1}. feladat` }); c.querySelectorAll('details').forEach(d => { d.open = false; }); body.appendChild(c); return c; });
     body.cards = cards; $('#pvScore').textContent = '';
@@ -854,10 +956,36 @@ function kvizInit() {
 }
 
 
+
+/* ---------- Mintha dedós lennék ---------- */
+PAGES.dedos = () => {
+  const E = window.ELI5;
+  const ans = id => { const e = A.EXAM.find(x => x.id === id); if (!e) return ''; const t = e.build(); return t.kind ? '' : t.answer; };
+  return `<span class="eyebrow">Nagyon egyszerűen</span><h2>Mintha dedós lennék</h2>
+  <p class="lead">Minden feladattípus a legegyszerűbben elmagyarázva: mit kérdeznek, mihez hasonlít a hétköznapokban, és apró lépésekben hogyan lesz belőle kód. A <b>változókat dobozoknak</b> hívjuk: egy doboznak van neve, és egy értéket tárol.</p>
+  <div class="callout blue"><span class="ci">${I.bulb}</span><div><b>Három szó, amit érdemes megjegyezni:</b><br>
+    <code>X &lt;- 5</code> = „tedd az 5-öt az X dobozba”.<br>
+    <code>for I &lt;- 1, N</code> = „csináld meg I = 1-re, aztán 2-re, … egészen N-ig”.<br>
+    <code>if FELTÉTEL</code> = „csak akkor csináld, ha igaz”. Ami alatta beljebb van, az tartozik hozzá.</div></div>
+  <div class="subnav">${E.map(x => `<a href="#dedos/${x.id}">${x.title.split(' (')[0]}</a>`).join('')}</div>
+  ${E.map(x => `<section id="s-${x.id}" class="card eli">
+    <div class="card-head"><span class="badge">${x.group}. feladat</span><h3>${x.title}</h3></div>
+    <div class="eli-q"><span class="eli-l">Mit kérdeznek?</span>${x.ask}</div>
+    <div class="callout"><span class="ci">${I.bulb}</span><div><b>Képzeld el:</b> ${x.imagine}</div></div>
+    <div class="mini-h">Lépésről lépésre</div>
+    <ol class="steps">${x.steps.map(s => `<li>${s}</li>`).join('')}</ol>
+    <div class="eli-ex"><span class="eli-l">Próbáljuk ki</span>${x.example}</div>
+    ${x.boxes.length ? `<div class="mini-h">A dobozok (ez lesz az adatszerkezeti táblázat)</div><div class="boxes">${x.boxes.map(b => `<div><code>${b[0]}</code><span>${b[1]}</span></div>`).join('')}</div>` : ''}
+    ${x.code ? `<div class="mini-h">A kód, soronként emberi nyelven</div><div class="lines">${x.code.map((l, i) => { const ind = l.match(/^ */)[0].length; return `<div class="ln"><pre class="lc">${'<span class="indent"></span>'.repeat(ind / 2)}${hl(l.trim())}</pre><div class="ln-note">${x.kid[i] || ''}</div></div>`; }).join('')}</div>` : ''}
+    <div class="row">${ans(x.exam) ? `<span class="pill">Eredmény: ${esc(ans(x.exam))}</span>` : ''}<a href="#f${x.group}" class="btn" style="text-decoration:none">Megnézem a rendes megoldást ${I.arrow}</a></div>
+  </section>`).join('')}`;
+};
+function dedosInit(sub) { if (sub) { const el = document.getElementById('s-' + sub); if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); } }
+
 /* ---------- router ---------- */
 const NAV = [
-  ['Áttekintés'], ['home', 'Kezdőlap', I.home],
-  ['Vizsgafeladatok'], ['f1', 'Megszámlálás', '1', 1], ['f2', 'Generált vektor', '2', 2], ['f3', 'Összetett feldolgozás', '3', 3], ['f4', 'Fa és huszár', '4', 4],
+  ['Áttekintés'], ['home', 'Kezdőlap', I.home], ['dedos', 'Mintha dedós lennék', I.bulb],
+  ['Vizsgafeladatok'], ['f1', 'Megszámlálás', '1', 1], ['f2', 'Generált vektor', '2', 2], ['f3', 'Összetett feldolgozás', '3', 3], ['f4', 'Fa, huszár, királynő', '4', 4],
   ['Segédanyagok'], ['iras', 'Táblázat és kód írása', I.pen], ['seged', 'Segédszubrutinok', I.file], ['labor', 'Generátor-labor', I.flask], ['pszeudo', 'Pszeudokód-puska', I.braces],
   ['Önellenőrzés'], ['kviz', 'Gyorsteszt', I.quiz], ['proba', 'Próbavizsga', I.clock],
 ];
@@ -896,6 +1024,7 @@ function route() {
   if (p === 'proba') probaInit();
   if (p === 'iras') irasInit(sub);
   if (p === 'kviz') kvizInit();
+  if (p === 'dedos') dedosInit(sub);
   const known = PAGES[p] || /^f[1-4]$/.test(p);
   document.querySelectorAll('nav.side a[data-p]').forEach(a => a.classList.toggle('on', a.dataset.p === p || (!known && a.dataset.p === 'home')));
   closeNav(); updateProgress(); if (!sub) window.scrollTo(0, 0);

@@ -499,6 +499,128 @@ function buildKnight(p) {
   };
 }
 
+
+/* =====================================================================
+   ÚJ TÍPUSOK (a vizsgán előfordult, a mintában nem szereplő feladatok)
+   ===================================================================== */
+/* --- palindrom számok megszámlálása --- */
+function buildPalindrome(p) {
+  let db = 0; const ex = [];
+  for (let i = p.tol; i <= p.ig; i++) { const s = String(i); if (s === [...s].reverse().join('')) { db++; if (ex.length < 14) ex.push(i); } }
+  return {
+    type: 't1', title: '1. feladat – palindrom számok',
+    text: `Hány olyan egész szám van a [${p.tol},${p.ig}] intervallumban, amely palindrom (azaz visszafelé olvasva is ugyanaz a szám, pl. 121, 3443)?`,
+    consts: `Konstans:\n\nTOL ${p.tol}\nIG ${p.ig}`,
+    table: [
+      ['Ciklusváltozó (a vizsgált szám)', 'I', 'Egész', 'M'],
+      ['A szám még meg nem fordított része', 'SZ', 'Egész', 'M'],
+      ['A szám megfordítva', 'FORD', 'Egész', 'M'],
+      ['A palindrom számok darabszáma', 'DB', 'Egész', 'M,O'],
+    ],
+    code:
+`DB <- 0
+for I <- TOL, IG
+  /* A szám megfordítása */
+  SZ <- I
+  FORD <- 0
+  while SZ > 0
+    FORD <- FORD * 10 + SZ MOD 10
+    SZ <- SZ DIV 10
+  if FORD = I
+    DB <- DB + 1
+Ki: DB`,
+    steps: [
+      `<b>Mi a palindrom?</b> Olyan szám, ami visszafelé olvasva ugyanaz: 121, 4554, 7. Tehát ha <b>megfordítjuk</b> a számot és ugyanazt kapjuk, akkor palindrom.`,
+      `<b>Megszámlálás:</b> for ciklussal minden számot megnézünk ${p.tol}-tól ${p.ig}-ig, és <code>DB</code>-ben számoljuk a palindromokat.`,
+      `<b>Megfordítás számjegyenként:</b> <code>FORD</code> 0-ról indul. Minden körben levesszük SZ utolsó jegyét (<code>SZ MOD 10</code>) és „hozzáragasztjuk” FORD végéhez: <code>FORD <- FORD * 10 + SZ MOD 10</code>. Utána levágjuk SZ-ből (<code>SZ DIV 10</code>).`,
+      `<b>Példa – 123:</b> FORD = 0·10+3 = 3, SZ = 12 → FORD = 3·10+2 = 32, SZ = 1 → FORD = 32·10+1 = 321, SZ = 0. 321 ≠ 123, nem palindrom. 121-nél 121 = 121 → palindrom.`,
+      `<b>Döntés:</b> ha <code>FORD = I</code>, a szám palindrom → <code>DB <- DB + 1</code>.`,
+      `<b>Eredmény:</b> <b>${db}</b>. (Az első néhány: ${ex.join(', ')}…)`,
+    ],
+    answer: String(db), answerKind: 'int',
+  };
+}
+
+/* --- sztringmátrix: angol kisbetűk soronként, minimum/maximum --- */
+const CHARCLS = {
+  lower: { text: 'angol kisbetűket', cond: "(C >= 'a') AND (C <= 'z')", js: c => c >= 'a' && c <= 'z', note: "angol kisbetű = 'a'..'z' (ékezetes betűk NEM számítanak)" },
+  upper: { text: 'angol nagybetűket', cond: "(C >= 'A') AND (C <= 'Z')", js: c => c >= 'A' && c <= 'Z', note: "angol nagybetű = 'A'..'Z' (ékezetesek nélkül)" },
+  digit: { text: 'számjegyeket', cond: "(C >= '0') AND (C <= '9')", js: c => c >= '0' && c <= '9', note: "számjegy = '0'..'9'" },
+};
+function buildLetterCount(p) {
+  const A = STR_MTX_GEN(p.n, p.m, p.len, p.seed), cls = CHARCLS[p.cls], isMin = p.agg !== 'max';
+  const per = A.map(r => r.reduce((s, x) => s + [...x].filter(cls.js).length, 0));
+  const best = isMin ? Math.min(...per) : Math.max(...per);
+  const row = per.indexOf(best) + 1;
+  return {
+    type: 't3', title: '3. feladat – karakterek számolása a sztringmátrixban',
+    text: `A STR_MTX_GEN szubrutin segítségével generáljon egy ${p.n} soros és ${p.m} oszlopos, ${p.len} karakter hosszú sztringeket tartalmazó mátrixot ${p.seed}-${sfx(p.seed)} Seed értékkel, majd számolja meg soronként a(z) ${cls.text}! Adja meg, hogy abban a sorban, amelyikben a ${isMin ? 'legkevesebb' : 'legtöbb'} van, hány ilyen karakter található!`,
+    consts: `Konstans:\n\nN ${p.n}\nM ${p.m}\nHOSSZ ${p.len}\nSEED ${p.seed}`,
+    table: [
+      ['A generált mátrix', 'A', 'STR_MTX', 'M'],
+      ['Az aktuális sztring', 'ST', 'STR_ELEM', 'M'],
+      ['Az aktuális karakter', 'C', 'Karakter', 'M'],
+      ['Az aktuális sorban talált karakterek száma', 'DB', 'Egész', 'M'],
+      [isMin ? 'A legkisebb soronkénti darabszám' : 'A legnagyobb soronkénti darabszám', isMin ? 'MIN' : 'MAX', 'Egész', 'M,O'],
+      ['Sorindex', 'I', 'Egész', 'M'],
+      ['Oszlopindex', 'J', 'Egész', 'M'],
+      ['Karakterpozíció', 'K', 'Egész', 'M'],
+    ],
+    code:
+`STR_MTX_GEN(A, N, M, HOSSZ, SEED)
+for I <- 1, N
+  /* Az I. sor karaktereinek megszámolása */
+  DB <- 0
+  for J <- 1, M
+    ST <- A[I,J]
+    for K <- 1, LENGTH(ST)
+      C <- ST[K]
+      if ${cls.cond}
+        DB <- DB + 1
+  /* ${isMin ? 'Minimum' : 'Maximum'}kiválasztás a sorok darabszámain */
+  if (I = 1) OR (DB ${isMin ? '<' : '>'} ${isMin ? 'MIN' : 'MAX'})
+    ${isMin ? 'MIN' : 'MAX'} <- DB
+Ki: ${isMin ? 'MIN' : 'MAX'}`,
+    steps: [
+      `<b>Generálás:</b> <code>STR_MTX_GEN(A,N,M,HOSSZ,SEED)</code> – ${p.n} sor, ${p.m} oszlop, minden cellában egy ${p.len} karakteres sztring.`,
+      `<b>Mit számolunk?</b> Soronként az összes cella összes karakterét megnézzük, és megszámoljuk, hány ${cls.note}. Egy sorban így ${p.m}·${p.len} = ${p.m * p.len} karaktert vizsgálunk.`,
+      `<b>Három egymásba ágyazott ciklus:</b> I a sorokon, J az oszlopokon, K egy sztring karakterein megy végig. A sztring K. karaktere: <code>ST[K]</code>, a hossza: <code>LENGTH(ST)</code>.`,
+      `<b>DB nullázása a soron belül:</b> <code>DB <- 0</code> a sor-ciklus <i>belsejében</i>, de a J-ciklus <i>előtt</i> van – így minden sor 0-ról kezd számolni.`,
+      `<b>${isMin ? 'Minimum' : 'Maximum'}kiválasztás:</b> az első sor darabszáma lesz a kezdő ${isMin ? 'MIN' : 'MAX'} (<code>I = 1</code>), utána csak akkor írjuk felül, ha ${isMin ? 'kisebbet' : 'nagyobbat'} találunk.`,
+      `<b>Futtatás:</b> soronként: ${per.map((d, i) => `${i + 1}. sor: ${d}`).join(', ')}. A ${isMin ? 'legkevesebb' : 'legtöbb'} a(z) ${row}. sorban van → eredmény: <b>${best}</b>.`,
+    ],
+    data: { kind: 'lc', A, per, row, cls: p.cls },
+    answer: String(best), answerKind: 'int',
+  };
+}
+
+/* --- N királynő (a jegyzet PROBAL eljárása, minden megoldás) --- */
+function queensAll(N) {
+  const hol = new Array(N + 1).fill(0), oszl = new Array(N + 1).fill(false), fatl = new Array(2 * N).fill(false), matl = new Array(2 * N).fill(false);
+  const sols = [], ev = [];
+  function probal(s) {
+    for (let o = 1; o <= N; o++) {
+      if (!oszl[o] && !fatl[s - o + N] && !matl[s + o - 1]) {
+        hol[s] = o; oszl[o] = fatl[s - o + N] = matl[s + o - 1] = true; ev.push({ t: 'put', s, o });
+        if (s < N) probal(s + 1); else { sols.push(hol.slice(1)); ev.push({ t: 'sol', k: sols.length }); }
+        oszl[o] = fatl[s - o + N] = matl[s + o - 1] = false; ev.push({ t: 'del', s, o });
+      } else if (ev.length < 3000) ev.push({ t: 'try', s, o });
+    }
+  }
+  probal(1);
+  return { sols, ev };
+}
+function buildQueens(p) {
+  const N = p.n, r = queensAll(N), which = p.which || 'last';
+  const sol = which === 'first' ? r.sols[0] : r.sols[r.sols.length - 1];
+  return {
+    type: 't4', kind: 'queens', title: '4. feladat – N királynő',
+    text: `Milyen megoldást ad ${which === 'first' ? 'elsőként' : 'utolsóként'} a tanult, a „8 királynő” problémát megoldó rekurzív szubrutin ${N}×${N}-${N === 5 ? 'ös' : N === 6 ? 'os' : 'es'} sakktáblán, ${N} királynő elhelyezésekor?<br><br><span class="tag">SEGÍTSÉG</span> Jelölje meg a táblán azokat a mezőket, ahová a királynők kerülnek!`,
+    N, sols: r.sols, ev: r.ev, sol, which,
+    answer: sol.join(','),
+  };
+}
+
 /* =====================================================================
    A VIZSGAFELADATOK (képernyőfotókról) – fix paraméterekkel
    ===================================================================== */
@@ -507,15 +629,18 @@ const EXAM = [
   { id: 'e1b', group: 1, build: () => buildStatements({ tol: 123, ig: 789, s1: 'odd', s2: 'tens5', logic: 'exact' }), expect: '333' },
   { id: 'e1c', group: 1, build: () => buildStatements({ tol: 123, ig: 789, s1: 'odd', s2: 'tens5', logic: 'least' }), expect: '632' },
   { id: 'e1d', group: 1, build: () => buildStatements({ tol: 123, ig: 789, s1: 'odd', s2: 'tens5', logic: 'both' }) },
+  { id: 'e1e', group: 1, reported: true, build: () => buildPalindrome({ tol: 123, ig: 4567 }) },
   { id: 'e2a', group: 2, build: () => buildVector({ n: 80, tol: 0, ig: 5000, seed: 2, rel: '>', thr: 1000, agg: 'avg' }), expect: '2903,6' },
   { id: 'e2b', group: 2, build: () => buildVector({ n: 100, tol: 0, ig: 5000, seed: 1, rel: '<', thr: 2000, agg: 'sum' }), expect: '42442' },
   { id: 'e3a', group: 3, build: () => buildCircles({ n: 50, rtol: 1, rig: 100, rseed: 20, stol: 1, sig: 360, sseed: 30, what: 'per' }), expect: '258,2' },
   { id: 'e3b', group: 3, build: () => buildMatrix({ n: 10, m: 5, len: 25, seed: 1, col: 3, dir: 'asc', row: 1, ocol: 5, k: 5 }), expect: 'O3EI9' },
   { id: 'e3c', group: 3, build: () => buildNeptun({ n: 100, len: 6, nseed: 1, jseed: 2, pos: 25 }), expect: 'VxtG70' },
+  { id: 'e3d', group: 3, reported: true, build: () => buildLetterCount({ n: 10, m: 5, len: 25, seed: 1, cls: 'lower', agg: 'min' }) },
   { id: 'e4a', group: 4, build: () => buildBST({ seq: [20, 12, 28, 8, 16, 25, 35, 10, 5, 14, 18, 30, 23, 27, 15] }) },
   { id: 'e4b', group: 4, build: () => buildBST({ seq: [18, 21, 24, 22, 10, 4, 33, 9, 5, 1, 17, 19, 25, 12, 14] }) },
   { id: 'e4c', group: 4, build: () => buildKnight({ n: 5, corner: 'bl' }) },
   { id: 'e4d', group: 4, build: () => buildKnight({ n: 5, corner: 'tr' }) },
+  { id: 'e4e', group: 4, reported: true, build: () => buildQueens({ n: 5, which: 'last' }) },
 ];
 
 /* =====================================================================
@@ -524,6 +649,7 @@ const EXAM = [
 function mulberry(seed) { let a = seed >>> 0; return () => { a += 0x6D2B79F5; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const GEN = {
   t1(rng) {
+    if (rng() < 0.2) { const tol = rint(rng, 10, 900), ig = tol + rint(rng, 300, 9000); return buildPalindrome({ tol, ig }); }
     if (rng() < 0.4) {
       const tol = rint(rng, 10, 900), ig = tol + rint(rng, 300, 6000);
       return buildDigits({ tol, ig, cond: pick(rng, Object.keys(DIGIT_CONDS)) });
@@ -539,14 +665,16 @@ const GEN = {
   },
   t3(rng) {
     const r = rng();
-    if (r < 0.34) return buildCircles({ n: pick(rng, [30, 40, 50, 60]), rtol: 1, rig: pick(rng, [50, 100, 200]), rseed: rint(rng, 1, 40), stol: 1, sig: 360, sseed: rint(rng, 1, 40), what: rng() < 0.7 ? 'per' : 'area' });
-    if (r < 0.67) { const n = rint(rng, 6, 10), m = rint(rng, 3, 6); return buildMatrix({ n, m, len: pick(rng, [10, 15, 20, 25]), seed: rint(rng, 1, 20), col: rint(rng, 1, m), dir: rng() < 0.7 ? 'asc' : 'desc', row: rint(rng, 1, n), ocol: rint(rng, 1, m), k: 5 }); }
+    if (r < 0.25) { const n = rint(rng, 5, 10), m = rint(rng, 3, 6); return buildLetterCount({ n, m, len: pick(rng, [10, 15, 20, 25]), seed: rint(rng, 1, 20), cls: pick(rng, ['lower', 'lower', 'upper', 'digit']), agg: rng() < 0.6 ? 'min' : 'max' }); }
+    if (r < 0.5) return buildCircles({ n: pick(rng, [30, 40, 50, 60]), rtol: 1, rig: pick(rng, [50, 100, 200]), rseed: rint(rng, 1, 40), stol: 1, sig: 360, sseed: rint(rng, 1, 40), what: rng() < 0.7 ? 'per' : 'area' });
+    if (r < 0.75) { const n = rint(rng, 6, 10), m = rint(rng, 3, 6); return buildMatrix({ n, m, len: pick(rng, [10, 15, 20, 25]), seed: rint(rng, 1, 20), col: rint(rng, 1, m), dir: rng() < 0.7 ? 'asc' : 'desc', row: rint(rng, 1, n), ocol: rint(rng, 1, m), k: 5 }); }
     return buildNeptun({ n: pick(rng, [50, 80, 100]), len: 6, nseed: rint(rng, 1, 20), jseed: rint(rng, 1, 20), pos: rint(rng, 5, 45) });
   },
   bst(rng) {
     const set = new Set(); while (set.size < 15) set.add(rint(rng, 1, 40));
     return buildBST({ seq: [...set] });
   },
+  queens(rng) { return buildQueens({ n: pick(rng, [4, 5, 5, 6]), which: rng() < 0.7 ? 'last' : 'first' }); },
   knight(rng) { return buildKnight({ n: pick(rng, [4, 5, 5, 5, 6]), corner: rng() < 0.6 ? 'bl' : pick(rng, ['tl', 'br', 'tr']) }); },
 };
 
@@ -559,6 +687,6 @@ function checkAnswer(task, given) {
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
 root.ALGO = { Rng, KARAKTEREK, KISBETUK, NAGYBETUK, SZAMJEGYEK, EGYEB, NUM_VEKT_GEN, NUM_MTX_GEN, STR_VEKT_GEN, STR_MTX_GEN,
-  buildDigits, buildStatements, buildVector, buildCircles, buildMatrix, buildNeptun, buildBST, buildKnight, bstBuild, knightTrace,
+  buildDigits, buildStatements, buildVector, buildCircles, buildMatrix, buildNeptun, buildBST, buildKnight, buildPalindrome, buildLetterCount, buildQueens, queensAll, bstBuild, knightTrace,
   EXAM, GEN, mulberry, checkAnswer, esc, fmt1, LEPS, LEPO, DIGIT_CONDS, STATEMENTS, LOGIC };
 })(typeof window !== 'undefined' ? window : globalThis);
