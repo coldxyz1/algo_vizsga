@@ -504,6 +504,7 @@ PAGES.home = () => {
     </div>
   </section>
   <a class="feature" href="#lepesek"><span class="ic">${I.steps}</span><div><b>Fogalmad sincs, hogyan kezdj hozzá? Teljes végigvezetés, kattintásról kattintásra.</b><span>Egy feladat minden apró lépése a PszKodIDE-ben: a segédlet megnyitása, mit hova írsz, a szubrutin meghívása, futtatás és beadás – a program ablakának rajzával.</span></div>${I.arrow}</a>
+  <a class="feature" href="#vizsgaarchivum"><span class="ic">${I.file}</span><div><b>Vizsgaarchívum</b><span>A nyilvános feladatgyűjtemény kidolgozva, a PszKodIDE ablakának rajzával.</span></div>${I.arrow}</a>
   <a class="feature" href="#dedos"><span class="ic">${I.bulb}</span><div><b>Semmit nem értesz? Kezdd a „Mintha dedós lennék” résszel.</b><span>Minden feladat hétköznapi hasonlattal, apró lépésekben, a kód minden sora emberi nyelven.</span></div>${I.arrow}</a>
   <a class="feature" href="#import"><span class="ic">${I.download}</span><div><b>Nem tudod, hogyan kell betölteni a segédlet szubrutinjait? Itt lépésről lépésre.</b><span>Megnyitás vagy kézi betöltés, mit hova kell másolni, a STR_GEN függőség, a szubrutinok helyes hívása, és hogyan ellenőrizd a generált adatokat.</span></div>${I.arrow}</a>
   <a class="feature" href="#pszkod"><span class="ic">${I.play}</span><div><b>Nem fut le a PszKodIDE-ben? Itt a megoldás.</b><span>Hova mit kell írni, foglalt nevek a segédletben, teljes kiértékelés, behúzás, gyorsbillentyűk, beadás vágólappal.</span></div>${I.arrow}</a>
@@ -1232,20 +1233,47 @@ OSSZ &lt;- 0
     <ul class="plain"><li><b>Hova írod?</b> A Főprogram lapra, egy saját sorba.</li><li><b>Mikor?</b> Az elején – mielőtt a számokkal bármit csinálnál. Általában ez az első sor.</li><li><b>Hányszor?</b> Egyszer adatsoronként (két adatsorhoz – pl. sugarak és szögek – két hívás).</li><li><b>Mit kell előtte csinálni?</b> Megnyitni a Segedszubrutinok.txt-t (hogy a gép benne legyen a projektben), és felvenni a Változók fülön a tömböt, amibe a gép ír (pl. T, típusa NUM_VEKTOR).</li></ul></div>
   <div class="row"><label><b>Feladat:</b> <select id="wkSel">${opts.map(e => { const t = e.build(); return `<option value="${e.id}">${esc(t.title.replace(/^\d\. feladat – /, ''))} – ${esc(t.text.replace(/<[^>]+>/g, '').slice(0, 60))}…</option>`; }).join('')}<option value="custom" hidden>Gyakorló feladat</option></select></label></div>
   <div class="task" id="wkTask"></div>
+  ${walkPlayer()}`;
+};
+function walkPlayer() {
+  return `
   <div class="walk">
     <div class="walk-top"><button class="ghost" id="wkPrev">${I.prev} Előző</button><div class="walk-prog"><div class="walk-bar"><i id="wkBar"></i></div><span id="wkCnt"></span></div><button id="wkNext">Következő ${I.next}</button></div>
-    <div class="walk-grid"><div class="walk-l"><h3 id="wkTitle"></h3><div id="wkKey"></div><div id="wkBody"></div><div id="wkType"></div><div id="wkSee"></div></div><div class="walk-r" id="wkScreen"></div></div>
+    <div class="walk-grid"><div class="walk-l"><h3 id="wkTitle" aria-live="polite"></h3><div id="wkKey"></div><div id="wkBody"></div><div id="wkType"></div><div id="wkSee"></div></div><div class="walk-r" id="wkScreen"></div></div>
     <details><summary>${I.steps}Összes lépés listája (ugrás)</summary><div class="body"><ol class="walk-list" id="wkList"></ol></div></details>
   </div>`;
+}
+PAGES.vizsgaarchivum = () => {
+  const { entries, groups } = window.ARCHIVE;
+  return `<h2>Vizsgaarchívum</h2>
+    <p class="lead">${entries.length} vizuális végigvezetés a nyilvános gyűjteményből. Válassz feladatot, majd haladj a <b>Következő</b> gombbal. A jobb oldali rajzon látod, melyik fülre mi kerül.</p>
+    <p>A gyűjtemény a 2021/22-es félévből származik. <a href="https://github.com/MrHumanRebel/sze_algo_pszeudokod/tree/main/Vizsgafeladatok">Eredeti feladatgyűjtemény</a> · <a href="https://github.com/MrHumanRebel/sze_algo_pszeudokod/blob/main/GepesVizsga_algo_minta.impera">Impera mintavizsga</a> · <a href="ArchiveLicense.txt">Forráslicenc</a></p>
+    <div class="row archive-picker"><label for="wkSel"><b>Feladat</b></label><select id="wkSel">${groups.map((name, group) =>
+      `<optgroup label="${esc(name)}">${entries.filter(e => e.group === group).map(e => `<option value="${e.id}">${esc(e.title)}</option>`).join('')}</optgroup>`).join('')}</select></div>
+    <h3 id="archiveTitle"></h3><div class="task" id="wkTask"></div>
+    <p class="archive-links" id="archiveLinks"></p>
+    ${walkPlayer()}
+    <p class="row"><a class="btn ghost" id="archiveNext" hidden>Következő feladat ${I.next}</a></p>`;
 };
-function lepesekInit(sub) {
+function lepesekInit(sub, page = 'lepesek') {
   window.WALK.setCodeBlock(codeBlock);
   const segP = parseSeged(window.SEGED_TXT);
+  const archive = page === 'vizsgaarchivum';
+  const entries = archive ? window.ARCHIVE.entries : A.EXAM.filter(e => e.group <= 3);
   let steps = [], k = 0, task = null;
   const load = id => {
-    task = id === 'custom' && window.__walkTask ? window.__walkTask : (A.EXAM.find(e => e.id === id) || A.EXAM.find(e => e.id === 'e2a')).build();
-    $('#wkSel').value = id === 'custom' && window.__walkTask ? 'custom' : (A.EXAM.find(e => e.id === id) ? id : 'e2a');
+    const entry = entries.find(e => e.id === id) || (archive ? entries[0] : entries.find(e => e.id === 'e2a'));
+    const custom = !archive && id === 'custom' && window.__walkTask;
+    task = custom || entry.build();
+    $('#wkSel').value = custom ? 'custom' : entry.id;
     $('#wkTask').innerHTML = task.text;
+    if (archive) {
+      $('#archiveTitle').textContent = entry.title;
+      $('#archiveLinks').innerHTML = `<a href="${entry.href}">Eredeti forrásfájl</a>${entry.data ? ` · <a href="${entry.data.url}" download="${entry.data.name}">${entry.data.label}</a>` : ''}`;
+      const next = entries[entries.indexOf(entry) + 1], link = $('#archiveNext');
+      link.hidden = !next;
+      if (next) link.href = '#' + page + '/' + next.id;
+    }
     steps = window.WALK.buildWalk(task, segP); k = 0;
     $('#wkList').innerHTML = steps.map((s, i) => `<li><a href="#" data-i="${i}">${esc(s.title)}</a></li>`).join('');
     draw();
@@ -1255,9 +1283,14 @@ function lepesekInit(sub) {
     $('#wkTitle').textContent = `${k + 1}. ${s.title}`;
     $('#wkKey').innerHTML = s.key ? `<span class="kbd-big">${s.key.split('+').map(x => `<kbd>${x}</kbd>`).join('+')}</span>` : '';
     $('#wkBody').innerHTML = s.body;
-    $('#wkType').innerHTML = s.type ? `<div class="mini-h">Ezt írd be</div>${codeBlock(s.type.trim(), 'pontosan így')}` : '';
+    $('#wkType').innerHTML = s.type ? `<div class="mini-h">Ezt írd be</div>${codeBlock(s.type, 'pontosan így')}` : '';
     $('#wkSee').innerHTML = s.see ? `<div class="see"><b>Ezt kell látnod:</b> ${s.see}</div>` : '';
     $('#wkScreen').innerHTML = window.WALK.renderScreen(s, task, segP);
+    const activeLine = $('#wkScreen .pk-new');
+    if (activeLine) {
+      const pane = activeLine.closest('.pk-body');
+      pane.scrollTop = Math.max(0, activeLine.getBoundingClientRect().bottom - pane.getBoundingClientRect().bottom + 8);
+    }
     $('#wkCnt').textContent = `${k + 1} / ${steps.length}`; $('#wkBar').style.width = (100 * (k + 1) / steps.length) + '%';
     $('#wkPrev').disabled = k === 0; $('#wkNext').disabled = k === steps.length - 1;
     document.querySelectorAll('#wkList a').forEach((a, i) => a.classList.toggle('on', i === k));
@@ -1265,15 +1298,20 @@ function lepesekInit(sub) {
   $('#wkNext').onclick = () => { if (k < steps.length - 1) { k++; draw(); } };
   $('#wkPrev').onclick = () => { if (k > 0) { k--; draw(); } };
   $('#wkList').onclick = e => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); k = +a.dataset.i; draw(); $('.walk').scrollIntoView({ behavior: 'smooth' }); };
-  $('#wkSel').onchange = e => { history.replaceState(null, '', '#lepesek/' + e.target.value); load(e.target.value); };
-  document.onkeydown = e => { if (location.hash.startsWith('#lepesek') && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { if (e.key === 'ArrowRight') $('#wkNext').click(); if (e.key === 'ArrowLeft') $('#wkPrev').click(); } };
-  load(sub || 'e2a');
+  $('#wkSel').onchange = e => { history.replaceState(null, '', '#' + page + '/' + e.target.value); load(e.target.value); };
+  $('main').onkeydown = e => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); $('#wkNext').click(); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); $('#wkPrev').click(); }
+  };
+  load(sub);
 }
 
 /* ---------- router ---------- */
 const NAV = [
   ['Áttekintés'], ['home', 'Kezdőlap', I.home], ['lepesek', 'Teljes végigvezetés', I.steps], ['dedos', 'Mintha dedós lennék', I.bulb],
   ['Vizsgafeladatok'], ['f1', 'Megszámlálás', '1', 1], ['f2', 'Generált vektor', '2', 2], ['f3', 'Összetett feldolgozás', '3', 3], ['f4', 'Fa, huszár, királynő', '4', 4],
+  ['vizsgaarchivum', 'Vizsgaarchívum', I.file],
   ['Segédanyagok'], ['import', 'Segédlet betöltése', I.download], ['pszkod', 'PszKodIDE használata', I.play], ['iras', 'Táblázat és kód írása', I.pen], ['seged', 'Segédszubrutinok', I.file], ['labor', 'Generátor-labor', I.flask], ['pszeudo', 'Pszeudokód-puska', I.braces],
   ['Önellenőrzés'], ['kviz', 'Gyorsteszt', I.quiz], ['proba', 'Próbavizsga', I.clock],
 ];
@@ -1305,6 +1343,7 @@ document.addEventListener('click', e => {
 function route() {
   const [p, sub] = (location.hash || '#home').slice(1).split('/');
   const main = $('main'); main.innerHTML = '';
+  main.onkeydown = null;
   clearInterval(pvTimer);
   if (/^f[1-4]$/.test(p)) main.appendChild(groupPage(+p[1]));
   else main.innerHTML = (PAGES[p] || PAGES.home)();
@@ -1316,9 +1355,10 @@ function route() {
   if (p === 'pszkod') pszkodInit(sub);
   if (p === 'import') importInit(sub);
   if (p === 'lepesek') lepesekInit(sub);
+  if (p === 'vizsgaarchivum') lepesekInit(sub, p);
   const known = PAGES[p] || /^f[1-4]$/.test(p);
   document.querySelectorAll('nav.side a[data-p]').forEach(a => a.classList.toggle('on', a.dataset.p === p || (!known && a.dataset.p === 'home')));
-  closeNav(); updateProgress(); if (!sub) window.scrollTo(0, 0);
+  closeNav(); updateProgress(); if (!sub || p === 'vizsgaarchivum') window.scrollTo(0, 0);
 }
 function closeNav() { $('nav.side').classList.remove('open'); $('#scrim').classList.remove('open'); }
 buildNav(); window.addEventListener('hashchange', route); route();

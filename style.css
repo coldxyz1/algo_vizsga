@@ -446,3 +446,6 @@ kbd{display:inline-block;font:700 12.5px var(--mono);padding:2px 7px;border-radi
 .pk-msg{text-align:center}.pk-msg p{margin:6px 12px 10px}
 @media (max-width:880px){.walk-grid{grid-template-columns:minmax(0,1fr)}.walk-r{order:-1}.callflow{grid-template-columns:1fr}.cf-arrow{transform:rotate(90deg)}.walk-list{columns:1}}
 #wkSel{max-width:100%;width:100%}.row label:has(#wkSel){display:flex;flex-direction:column;gap:4px;width:100%}
+.archive-picker select { min-width: 0; max-width: 100%; }
+.archive-links { overflow-wrap: anywhere; }
+#archiveNext[hidden] { display: none; }

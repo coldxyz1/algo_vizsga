@@ -119,6 +119,21 @@ function explainLine(line) {
   for (const [re, fn] of RULES) { const m = t.match(re); if (m) return fn(m); }
   return '';
 }
+function archiveLine(line) {
+  const text = line.trim();
+  if (/^NYIT\(/.test(text)) return 'Megnyitja a fájlt. Az „I” bemenetet, az „O” kimenetet jelöl.';
+  if (/^ZAR\(/.test(text)) return 'Lezárja a fájlt. Ezután más módban is újra megnyithatod.';
+  if (/^Be\b/.test(text)) return 'Beolvas egy értéket a megadott változóba. Ha a kettőspont előtt fájlváltozó áll, abból a fájlból olvas.';
+  if (/^Ki\b/.test(text)) return 'Kiírja a kettőspont utáni értékeket az ablakba vagy a megadott fájlba.';
+  if (/^while\b/.test(text)) return 'A behúzott rész addig ismétlődik, amíg a feltétel igaz.';
+  if (/^for\b/.test(text)) return 'A ciklusváltozó felveszi a megadott tartomány értékeit. A behúzott sorok minden lépésben lefutnak.';
+  if (/^if\b/.test(text)) return 'A következő behúzott sorok csak igaz feltétel esetén futnak le.';
+  if (/^else\b/.test(text)) return 'Ez az ág akkor fut le, ha a hozzá tartozó feltétel hamis.';
+  const target = text.split('<-')[0].trim();
+  if (text.includes('<-')) return `Kiszámítja a nyíl jobb oldalát, és az eredményt a bal oldalon álló ${target} helyre írja.`;
+  if (/^VARAKOZAS$/.test(text)) return 'A program megáll, és a folytatásig megvárja a felhasználót.';
+  return '';
+}
 /* ---- a táblázat sorainak indoklása ---- */
 const TYPE_WHY = {
   'Egész': 'Egész: csak egész értéket vesz fel.',
@@ -149,5 +164,5 @@ const ID_WHY = {
   NEPTUN: 'A rendezés után ebből olvassuk ki az eredményt.', JEGY: 'A rendezés kulcsa.',
 };
 function rowWhy(r) { return [ID_WHY[r[1]] || '', TYPE_WHY[r[2]] || '', JELLEG_WHY[r[3]] || ''].filter(Boolean).join(' '); }
-root.EXPLAIN = { explainLine, rowWhy };
+root.EXPLAIN = { explainLine, archiveLine, rowWhy };
 })(typeof window !== 'undefined' ? window : globalThis);
