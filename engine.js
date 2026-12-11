@@ -1,0 +1,562 @@
+/* ===================================================================
+   algo_vizsga – számítási motor
+   A PszKodIDE RANDOM / RANDOMSEED pontos utánzata (Delphi-féle LCG),
+   a Segedszubrutinok.txt generátorai, valamint a feladattípusok
+   paraméterezhető "építői" (szöveg + adatszerkezeti táblázat +
+   pszeudokód + számított eredmény).
+   =================================================================== */
+(function (root) {
+'use strict';
+
+/* ---------- Véletlenszám-generátor (PszKodIDE = Delphi Random) ---------- */
+class Rng {
+  constructor(seed) { this.r = BigInt.asUintN(32, BigInt(seed)); }
+  /* RANDOM(X): egész 0 és X-1 között */
+  random(x) {
+    this.r = BigInt.asUintN(32, this.r * 134775813n + 1n);
+    return Number((this.r * BigInt(x)) >> 32n);
+  }
+}
+
+/* ---------- Konstansok a Segedszubrutinok.txt-ből ---------- */
+const KISBETUK  = 'aábcdeéfghiíjklmnoóöőpqrstuúüűvwxyz';
+const NAGYBETUK = 'AÁBCDEÉFGHIÍJKLMNOÓÖŐPQRSTUÚÜŰVWXYZ';
+const SZAMJEGYEK = '0123456789';
+const EGYEB = "'!%$=<>()\\/[]#&@{}<,;:.?+-_";
+const KARAKTEREK = KISBETUK + NAGYBETUK + SZAMJEGYEK + EGYEB;
+
+/* ---------- A segédszubrutinok JS-megfelelői ---------- */
+function NUM_VEKT_GEN(n, tol, ig, seed) {
+  const g = new Rng(seed), db = ig - tol + 1, a = [];
+  for (let i = 0; i < n; i++) a.push(g.random(db) + tol);
+  return a;
+}
+function NUM_MTX_GEN(n, m, tol, ig, seed) {
+  const g = new Rng(seed), db = ig - tol + 1, a = [];
+  for (let i = 0; i < n; i++) { const r = []; for (let j = 0; j < m; j++) r.push(g.random(db) + tol); a.push(r); }
+  return a;
+}
+function STR_GEN(g, hossz) {
+  let st = '';
+  for (let i = 0; i < hossz; i++) st += KARAKTEREK[g.random(KARAKTEREK.length)];
+  return st;
+}
+function STR_VEKT_GEN(n, hossz, seed) {
+  const g = new Rng(seed), a = [];
+  for (let i = 0; i < n; i++) a.push(STR_GEN(g, hossz));
+  return a;
+}
+function STR_MTX_GEN(n, m, hossz, seed) {
+  const g = new Rng(seed), a = [];
+  for (let i = 0; i < n; i++) { const r = []; for (let j = 0; j < m; j++) r.push(STR_GEN(g, hossz)); a.push(r); }
+  return a;
+}
+/* sztring-összehasonlítás karakterkód szerint (mint a PszKodIDE-ben) */
+const strLess = (a, b) => a < b;
+
+/* ---------- segédek ---------- */
+const fmt1 = x => (Math.round(x * 10 + 1e-9) / 10).toFixed(1).replace('.', ',');
+const hu = x => String(x).replace('.', ',');
+const rint = (rng, a, b) => a + Math.floor(rng() * (b - a + 1));
+const pick = (rng, arr) => arr[Math.floor(rng() * arr.length)];
+function normAns(s) { return String(s).trim().replace(/\s+/g, '').replace('.', ',').toLowerCase(); }
+
+/* =====================================================================
+   1. FELADATTÍPUS – számlálás egy intervallumban
+   ===================================================================== */
+const DIGIT_CONDS = {
+  allOdd:  { text: 'amelynek minden számjegye páratlan', bad: '(SZ MOD 10) MOD 2 = 0', badText: 'páros számjegyet találunk',
+             js: n => [...String(n)].every(c => +c % 2 === 1) },
+  allEven: { text: 'amelynek minden számjegye páros', bad: '(SZ MOD 10) MOD 2 = 1', badText: 'páratlan számjegyet találunk',
+             js: n => [...String(n)].every(c => +c % 2 === 0) },
+  noZero:  { text: 'amelynek egyik számjegye sem 0', bad: 'SZ MOD 10 = 0', badText: '0 számjegyet találunk',
+             js: n => !String(n).includes('0') },
+  noSeven: { text: 'amelyben nem szerepel a 7-es számjegy', bad: 'SZ MOD 10 = 7', badText: '7-es számjegyet találunk',
+             js: n => !String(n).includes('7') },
+};
+const STATEMENTS = {
+  odd:    { text: 'A szám páratlan.', pc: 'I MOD 2 = 1', js: n => n % 2 === 1 },
+  even:   { text: 'A szám páros.', pc: 'I MOD 2 = 0', js: n => n % 2 === 0 },
+  tens5:  { text: 'A szám tízes helyi értékén nem 5-ös számjegy áll.', pc: '(I DIV 10) MOD 10 <> 5', js: n => Math.floor(n / 10) % 10 !== 5 },
+  tens0:  { text: 'A szám tízes helyi értékén 0 áll.', pc: '(I DIV 10) MOD 10 = 0', js: n => Math.floor(n / 10) % 10 === 0 },
+  div3:   { text: 'A szám osztható 3-mal.', pc: 'I MOD 3 = 0', js: n => n % 3 === 0 },
+  div7:   { text: 'A szám nem osztható 7-tel.', pc: 'I MOD 7 <> 0', js: n => n % 7 !== 0 },
+  last4:  { text: 'A szám utolsó számjegye 4-nél nagyobb.', pc: 'I MOD 10 > 4', js: n => n % 10 > 4 },
+  hund:   { text: 'A szám százas helyi értékén páros számjegy áll.', pc: '((I DIV 100) MOD 10) MOD 2 = 0', js: n => Math.floor(n / 100) % 10 % 2 === 0 },
+};
+const LOGIC = {
+  exact: { text: 'pontosan az egyik igaz', pc: 'A1 <> A2', js: (a, b) => a !== b,
+           why: 'Két logikai érték akkor különbözik (<>), ha pontosan az egyik igaz – ez a „kizáró vagy”.' },
+  least: { text: 'legalább az egyik igaz', pc: 'A1 OR A2', js: (a, b) => a || b,
+           why: 'Az OR akkor igaz, ha legalább az egyik állítás igaz (lehet mindkettő is).' },
+  both:  { text: 'mindkettő igaz', pc: 'A1 AND A2', js: (a, b) => a && b,
+           why: 'Az AND csak akkor igaz, ha mindkét állítás igaz.' },
+  none:  { text: 'egyik sem igaz', pc: 'NOT A1 AND NOT A2', js: (a, b) => !a && !b,
+           why: 'A NOT megfordítja az értéket; mindkettő tagadása akkor igaz, ha egyik állítás sem teljesül.' },
+};
+
+function buildDigits(p) {
+  const c = DIGIT_CONDS[p.cond];
+  let db = 0, examples = [];
+  for (let i = p.tol; i <= p.ig; i++) if (c.js(i)) { db++; if (examples.length < 12) examples.push(i); }
+  return {
+    type: 't1', title: '1. feladat – számjegyek vizsgálata',
+    text: `Hány olyan egész szám van a [${p.tol},${p.ig}] intervallumban, ${c.text}?`,
+    consts: `Konstans:\n\nTOL ${p.tol}\nIG ${p.ig}`,
+    table: [
+      ['Ciklusváltozó (a vizsgált szám)', 'I', 'Egész', 'M'],
+      ['A szám még meg nem vizsgált része', 'SZ', 'Egész', 'M'],
+      ['Megfelel-e a szám', 'JO', 'Logikai', 'M'],
+      ['Megfelelő számok darabszáma', 'DB', 'Egész', 'M,O'],
+    ],
+    code:
+`DB <- 0
+for I <- TOL, IG
+  SZ <- I
+  JO <- igaz
+  while (SZ > 0) AND JO
+    if ${c.bad}
+      JO <- hamis
+    else
+      SZ <- SZ DIV 10
+  if JO
+    DB <- DB + 1
+Ki: DB`,
+    steps: [
+      `<b>Mit kell csinálni?</b> Végig kell menni az összes egész számon ${p.tol}-tól ${p.ig}-ig (for ciklus), és meg kell számolni azokat, amelyekre a feltétel teljesül. Ez a <i>megszámlálás</i> tétele: <code>DB</code> induljon 0-ról, és minden jó számnál nőjön 1-gyel.`,
+      `<b>Hogyan kapjuk meg a számjegyeket?</b> Az utolsó számjegy: <code>SZ MOD 10</code> (10-zel osztás maradéka). Az utolsó számjegy „levágása”: <code>SZ DIV 10</code> (egészosztás). Pl. 4567 → MOD 10 = 7, DIV 10 = 456.`,
+      `<b>Miért nem I-t daraboljuk?</b> Mert I a ciklusváltozó – ha módosítanánk, elrontanánk a ciklust. Ezért egy másolatot (<code>SZ</code>) bontunk szét.`,
+      `<b>Eldöntés tétele:</b> <code>JO</code> kezdetben igaz. A while addig fut, amíg van még számjegy (<code>SZ > 0</code>) <i>és</i> még nem találtunk rosszat. Ha ${c.badText}, <code>JO</code> hamis lesz és a ciklus azonnal leáll (nem kell tovább nézni).`,
+      `<b>Számolás:</b> ha a while után <code>JO</code> még mindig igaz, minden számjegy megfelelt → <code>DB <- DB + 1</code>.`,
+      `<b>Eredmény:</b> a PszKodIDE-ben futtatva a kiírt érték <b>${db}</b>. (Néhány jó szám az elejéről: ${examples.join(', ')}…)`,
+    ],
+    answer: String(db), answerKind: 'int',
+  };
+}
+
+function buildStatements(p) {
+  const s1 = STATEMENTS[p.s1], s2 = STATEMENTS[p.s2], L = LOGIC[p.logic];
+  let db = 0, cnt = { tt: 0, tf: 0, ft: 0, ff: 0 };
+  for (let i = p.tol; i <= p.ig; i++) {
+    const a = s1.js(i), b = s2.js(i);
+    cnt[(a ? 't' : 'f') + (b ? 't' : 'f')]++;
+    if (L.js(a, b)) db++;
+  }
+  const total = p.ig - p.tol + 1;
+  return {
+    type: 't1', title: '1. feladat – két állítás',
+    text: `Hány olyan egész szám van a [${p.tol}, ${p.ig}] intervallumban, amelyre az alábbi két állítás közül ${L.text}?<br><br><b>1. ÁLLÍTÁS:</b> ${s1.text}<br><b>2. ÁLLÍTÁS:</b> ${s2.text}`,
+    consts: `Konstans:\n\nTOL ${p.tol}\nIG ${p.ig}`,
+    table: [
+      ['Ciklusváltozó (a vizsgált szám)', 'I', 'Egész', 'M'],
+      ['Az 1. állítás igazsága', 'A1', 'Logikai', 'M'],
+      ['A 2. állítás igazsága', 'A2', 'Logikai', 'M'],
+      ['Megfelelő számok darabszáma', 'DB', 'Egész', 'M,O'],
+    ],
+    code:
+`DB <- 0
+for I <- TOL, IG
+  A1 <- ${s1.pc}
+  A2 <- ${s2.pc}
+  if ${L.pc}
+    DB <- DB + 1
+Ki: DB`,
+    steps: [
+      `<b>Megszámlálás:</b> for ciklussal végigmegyünk ${p.tol}-tól ${p.ig}-ig (${total} szám), és <code>DB</code>-ben számoljuk a megfelelőket.`,
+      `<b>Állítások logikai változóba:</b> egy összehasonlítás eredménye maga is logikai érték, ezért közvetlenül értékül adható: <code>A1 <- ${s1.pc}</code>, <code>A2 <- ${s2.pc}</code>.`,
+      `<b>Számjegy kiemelése:</b> tízes helyi érték = <code>(I DIV 10) MOD 10</code> (pl. 457 DIV 10 = 45, 45 MOD 10 = 5). Százas: <code>(I DIV 100) MOD 10</code>. Paritás: <code>I MOD 2</code>.`,
+      `<b>A feltétel („${L.text}”):</b> <code>${L.pc}</code>. ${L.why}`,
+      `<b>Ellenőrzés kézzel (igaz–hamis táblázat):</b> mindkettő igaz: ${cnt.tt}, csak az 1.: ${cnt.tf}, csak a 2.: ${cnt.ft}, egyik sem: ${cnt.ff} (összesen ${total}).`,
+      `<b>Eredmény:</b> <b>${db}</b>.`,
+    ],
+    answer: String(db), answerKind: 'int',
+  };
+}
+
+/* =====================================================================
+   2. FELADATTÍPUS – NUM_VEKT_GEN + statisztika
+   ===================================================================== */
+const AGG = {
+  avg:   { word: 'átlagát', id: 'ATLAG' },
+  sum:   { word: 'összegét', id: 'OSSZ' },
+  count: { word: 'darabszámát', id: 'DB' },
+  max:   { word: 'legnagyobb értékét', id: 'MAX' },
+  min:   { word: 'legkisebb értékét', id: 'MIN' },
+};
+function buildVector(p) {
+  const a = NUM_VEKT_GEN(p.n, p.tol, p.ig, p.seed);
+  const rel = p.rel === '>' ? 'nagyobb' : p.rel === '<' ? 'kisebb' : p.rel === '>=' ? 'nagyobb vagy egyenlő' : 'kisebb vagy egyenlő';
+  const test = { '>': x => x > p.thr, '<': x => x < p.thr, '>=': x => x >= p.thr, '<=': x => x <= p.thr }[p.rel];
+  const sel = a.filter(test);
+  const sum = sel.reduce((s, x) => s + x, 0);
+  let answer, ak = 'int', code, table;
+  const head =
+`NUM_VEKT_GEN(A, N, TOL, IG, SEED)`;
+  const base = [['A generált számok', 'A', 'NUM_VEKTOR', 'M'], ['Ciklusváltozó', 'I', 'Egész', 'M']];
+  if (p.agg === 'avg') {
+    answer = sel.length ? fmt1(sum / sel.length) : '-'; ak = 'real1';
+    table = [...base, ['A feltételnek megfelelő elemek összege', 'OSSZ', 'Egész', 'M'], ['A feltételnek megfelelő elemek száma', 'DB', 'Egész', 'M'], ['Az átlag', 'ATLAG', 'Valós', 'M,O']];
+    code = `${head}
+OSSZ <- 0
+DB <- 0
+for I <- 1, N
+  if A[I] ${p.rel} HATAR
+    OSSZ <- OSSZ + A[I]
+    DB <- DB + 1
+if DB > 0
+  ATLAG <- OSSZ / DB
+  Ki: ATLAG
+else
+  Ki: "Nincs ilyen elem!"`;
+  } else if (p.agg === 'sum') {
+    answer = String(sum);
+    table = [...base, ['A feltételnek megfelelő elemek összege', 'OSSZ', 'Egész', 'M,O']];
+    code = `${head}
+OSSZ <- 0
+for I <- 1, N
+  if A[I] ${p.rel} HATAR
+    OSSZ <- OSSZ + A[I]
+Ki: OSSZ`;
+  } else if (p.agg === 'count') {
+    answer = String(sel.length);
+    table = [...base, ['A feltételnek megfelelő elemek száma', 'DB', 'Egész', 'M,O']];
+    code = `${head}
+DB <- 0
+for I <- 1, N
+  if A[I] ${p.rel} HATAR
+    DB <- DB + 1
+Ki: DB`;
+  } else {
+    const isMax = p.agg === 'max', id = isMax ? 'MAX' : 'MIN';
+    answer = sel.length ? String(isMax ? Math.max(...sel) : Math.min(...sel)) : '-';
+    table = [...base, ['Találtunk-e már megfelelő elemet', 'VAN', 'Logikai', 'M'], [isMax ? 'A legnagyobb megfelelő elem' : 'A legkisebb megfelelő elem', id, 'Egész', 'M,O']];
+    code = `${head}
+VAN <- hamis
+for I <- 1, N
+  if A[I] ${p.rel} HATAR
+    if NOT VAN
+      ${id} <- A[I]
+      VAN <- igaz
+    else if A[I] ${isMax ? '>' : '<'} ${id}
+      ${id} <- A[I]
+if VAN
+  Ki: ${id}
+else
+  Ki: "Nincs ilyen elem!"`;
+  }
+  const aggStep = {
+    avg: `<b>Átlag:</b> két dolgot gyűjtünk egyszerre – az összeget (<code>OSSZ</code>) és a darabszámot (<code>DB</code>). A végén <code>ATLAG <- OSSZ / DB</code>; a „/” osztás eredménye valós. Nullával osztás ellen védekezünk (<code>if DB > 0</code>).`,
+    sum: `<b>Összegzés tétele:</b> <code>OSSZ</code> 0-ról indul, minden megfelelő elemnél hozzáadjuk az elemet.`,
+    count: `<b>Megszámlálás tétele:</b> <code>DB</code> 0-ról indul, minden megfelelő elemnél 1-gyel nő.`,
+    max: `<b>Feltételes maximumkeresés:</b> nem indulhatunk A[1]-ről, mert lehet, hogy az nem felel meg. Ezért a <code>VAN</code> jelző mutatja, találtunk-e már megfelelőt: az elsőt elmentjük, a többit összehasonlítjuk.`,
+    min: `<b>Feltételes minimumkeresés:</b> nem indulhatunk A[1]-ről, mert lehet, hogy az nem felel meg. Ezért a <code>VAN</code> jelző mutatja, találtunk-e már megfelelőt: az elsőt elmentjük, a többit összehasonlítjuk.`,
+  }[p.agg];
+  return {
+    type: 't2', title: '2. feladat – generált vektor feldolgozása',
+    text: `A NUM_VEKT_GEN szubrutin segítségével generáljon ${p.n} darab egész számot a [${p.tol},${p.ig}] intervallumban ${p.seed}-${sfx(p.seed)} Seed értékkel, majd határozza meg a generált adatokra a ${p.thr}-${p.thr % 1000 === 0 ? 'nél' : 'nál'} ${rel} értékű adatok ${AGG[p.agg].word}!` + (p.agg === 'avg' ? '<br><br><span class="tag red">FONTOS</span> Az eredményt egy tizedesjegyre kerekítve adja meg!' : ''),
+    consts: `Konstans:\n\nN ${p.n}\nTOL ${p.tol}\nIG ${p.ig}\nSEED ${p.seed}\nHATAR ${p.thr}`,
+    table, code,
+    steps: [
+      `<b>Generálás a segédletből:</b> a NUM_VEKT_GEN fejléce <code>NUM_VEKT_GEN(A,N,TOL,IG,SEED)</code>: A a kimeneti vektor (O), a többi bemenet (I). Egyetlen hívással megkapjuk a ${p.n} számot. A típust (<code>NUM_VEKTOR</code>) nem kell újra deklarálni – a segédletben már szerepel.`,
+      `<b>Miért mindig ugyanaz a „véletlen”?</b> A <code>RANDOMSEED(SEED)</code> rögzíti a generátor kezdőállapotát, így ugyanazzal a Seed-del mindig ugyanazt a sorozatot kapjuk – ezért van egyértelmű helyes válasz.`,
+      `<b>Szűrés:</b> for ciklussal végigmegyünk A[1]..A[N]-en, és csak az <code>A[I] ${p.rel} ${p.thr}</code> elemekkel foglalkozunk.`,
+      aggStep,
+      `<b>Futtatás:</b> a feltételnek ${sel.length} elem felel meg, összegük ${sum}.` + (p.agg === 'avg' ? ` Átlag = ${sum} / ${sel.length} = ${(sel.length ? sum / sel.length : 0).toFixed(4).replace('.', ',')}… → egy tizedesre kerekítve <b>${answer}</b> (tizedesvesszővel írd be!).` : ` Eredmény: <b>${answer}</b>.`),
+    ],
+    data: { kind: 'vec', a, hl: a.map(test) },
+    answer, answerKind: ak,
+  };
+}
+
+/* =====================================================================
+   3. FELADATTÍPUS – körcikkek, sztringmátrix rendezése, Neptun-lista
+   ===================================================================== */
+function buildCircles(p) {
+  const PI = 3.1415;
+  const r = NUM_VEKT_GEN(p.n, p.rtol, p.rig, p.rseed), s = NUM_VEKT_GEN(p.n, p.stol, p.sig, p.sseed);
+  const isArea = p.what === 'area';
+  let tot = 0; const rows = [];
+  for (let i = 0; i < p.n; i++) {
+    const v = isArea ? r[i] * r[i] * PI * s[i] / 360 : 2 * r[i] * PI * s[i] / 360 + 2 * r[i];
+    tot += v; rows.push([i + 1, r[i], s[i], v.toFixed(3).replace('.', ',')]);
+  }
+  const avg = tot / p.n;
+  const word = isArea ? 'területeinek' : 'kerületeinek';
+  const formula = isArea ? 'R[I]*R[I]*PI*SZOG[I]/360' : '2*R[I]*PI*SZOG[I]/360 + 2*R[I]';
+  return {
+    type: 't3', title: '3. feladat – körcikkek',
+    text: `A NUM_VEKT_GEN szubrutin segítségével generáljon ${p.n} db körcikket úgy, hogy a körcikkek sugarai az [${p.rtol},${p.rig}] intervallumba, a körcikkek középponti szögei pedig az [${p.stol},${p.sig}] intervallumba essenek (azaz a szögek fokban adottak)! A sugarakat ${p.rseed}-${sfx(p.rseed)}, a szögeket ${p.sseed}-${sfx(p.sseed)} Seed értékkel generálja! Határozza meg a körcikkek ${word} átlagát!<br><br><span class="tag red">FONTOS</span> A számoláshoz szükséges Pi érték 3.1415 legyen! Az eredményt egy tizedesjegyre kerekítve adja meg!` +
+      (isArea ? '' : '<br><span class="tag">SEGÍTSÉG</span> A körcikk kerületének meghatározásához először számítsa ki a teljes kör kerületét (2·r·PI)! Ezután arányosítással határozza meg a körív hosszát, figyelembe véve, hogy a teljes körhöz 360 fok tartozik! A körív hosszához adja hozzá a sugarakat is!'),
+    consts: `Konstans:\n\nN ${p.n}\nPI 3.1415\nRTOL ${p.rtol}\nRIG ${p.rig}\nRSEED ${p.rseed}\nSTOL ${p.stol}\nSIG ${p.sig}\nSSEED ${p.sseed}`,
+    table: [
+      ['A körcikkek sugarai', 'R', 'NUM_VEKTOR', 'M'],
+      ['A körcikkek középponti szögei (fokban)', 'SZOG', 'NUM_VEKTOR', 'M'],
+      [isArea ? 'Az aktuális körcikk területe' : 'Az aktuális körcikk kerülete', isArea ? 'TER' : 'KER', 'Valós', 'M'],
+      [isArea ? 'A területek összege' : 'A kerületek összege', 'OSSZ', 'Valós', 'M'],
+      [isArea ? 'A területek átlaga' : 'A kerületek átlaga', 'ATLAG', 'Valós', 'M,O'],
+      ['Ciklusváltozó', 'I', 'Egész', 'M'],
+    ],
+    code:
+`NUM_VEKT_GEN(R, N, RTOL, RIG, RSEED)
+NUM_VEKT_GEN(SZOG, N, STOL, SIG, SSEED)
+OSSZ <- 0
+for I <- 1, N
+  ${isArea ? 'TER' : 'KER'} <- ${formula}
+  OSSZ <- OSSZ + ${isArea ? 'TER' : 'KER'}
+ATLAG <- OSSZ / N
+Ki: ATLAG`,
+    steps: [
+      `<b>Két külön generálás:</b> a sugarak és a szögek külön Seed-del készülnek, ezért <b>két</b> NUM_VEKT_GEN hívás kell, két külön vektorba (R és SZOG). Az azonos indexű elemek tartoznak össze: R[I] és SZOG[I] együtt adják az I. körcikket.`,
+      isArea
+        ? `<b>Terület arányosítással:</b> a teljes kör területe r²·π, ennek α/360 része a körcikk: <code>R[I]*R[I]*PI*SZOG[I]/360</code>.`
+        : `<b>Kerület arányosítással:</b> a teljes kör kerülete 2·r·π; a körív ennek α/360 része: 2·r·π·α/360. A körcikk kerülete = körív + a két sugár: <code>2*R[I]*PI*SZOG[I]/360 + 2*R[I]</code>. (Ne felejtsd el a 2·r-t!)`,
+      `<b>Saját konstans:</b> a PI-t konstansként vesszük fel (3.1415) – a feladat így kéri, nem a pontos π-t!`,
+      `<b>Átlag:</b> összegzés tétele + a végén osztás N-nel (itt minden elem számít, nincs szűrés).`,
+      `<b>Futtatás:</b> összeg ≈ ${tot.toFixed(3).replace('.', ',')}, átlag ≈ ${avg.toFixed(4).replace('.', ',')} → <b>${fmt1(avg)}</b>.`,
+    ],
+    data: { kind: 'table', head: ['I', 'R[I]', 'SZOG[I]', isArea ? 'TER' : 'KER'], rows },
+    answer: fmt1(avg), answerKind: 'real1',
+  };
+}
+function sfx(n) { /* Seed rag: 1-es, 2-es, 20-as, 30-as ... */
+  const map = { 0: 'ás', 1: 'es', 2: 'es', 3: 'as', 4: 'es', 5: 'ös', 6: 'os', 7: 'es', 8: 'as', 9: 'es' };
+  if (n % 10 !== 0) return map[n % 10];
+  if (n % 100 === 0) return n % 1000 === 0 ? 'es' : 'as';
+  return { 10: 'es', 20: 'as', 30: 'as', 40: 'es', 50: 'es', 60: 'as', 70: 'es', 80: 'as', 90: 'es' }[n % 100] || 'as';
+}
+
+function buildMatrix(p) {
+  const A = STR_MTX_GEN(p.n, p.m, p.len, p.seed);
+  const orig = A.map(r => r.slice());
+  // buborékrendezés a kódban szereplő módon (stabil)
+  const B = A.map(r => r.slice());
+  for (let i = 0; i < p.n - 1; i++)
+    for (let j = p.n - 1; j > i; j--) {
+      const less = p.dir === 'asc' ? strLess(B[j][p.col - 1], B[j - 1][p.col - 1]) : strLess(B[j - 1][p.col - 1], B[j][p.col - 1]);
+      if (less) { const t = B[j]; B[j] = B[j - 1]; B[j - 1] = t; }
+    }
+  const ans = B[p.row - 1][p.ocol - 1].slice(0, p.k);
+  return {
+    type: 't3', title: '3. feladat – sztringmátrix rendezése',
+    text: `A STR_MTX_GEN szubrutin segítségével generáljon egy ${p.n} soros és ${p.m} oszlopos, ${p.len} karakter hosszú sztringeket tartalmazó mátrixot ${p.seed}-${sfx(p.seed)} Seed értékkel, majd rendezze a mátrix sorait a ${p.col}. oszlop szerint ${p.dir === 'asc' ? 'növekvő' : 'csökkenő'} sorrendbe! Adja meg az első ${p.k} db karakterét annak a sztringnek, amelyik az így előállt mátrix ${p.row}. sorának ${p.ocol}. oszlopába került!`,
+    consts: `Konstans:\n\nN ${p.n}\nM ${p.m}\nHOSSZ ${p.len}\nSEED ${p.seed}\nOSZLOP ${p.col}`,
+    table: [
+      ['A generált mátrix', 'A', 'STR_MTX', 'M'],
+      ['Csere segédváltozója', 'CS', 'STR_ELEM', 'M'],
+      ['Külső ciklusváltozó', 'I', 'Egész', 'M'],
+      ['Belső ciklusváltozó', 'J', 'Egész', 'M'],
+      ['Oszlopindex a sorcseréhez', 'K', 'Egész', 'M'],
+    ],
+    code:
+`STR_MTX_GEN(A, N, M, HOSSZ, SEED)
+/* Buborékrendezés az OSZLOP. oszlop szerint, ${p.dir === 'asc' ? 'növekvő' : 'csökkenő'} sorrendben */
+for I <- 1, N-1
+  for J <- N, I+1, -1
+    if A[J,OSZLOP] ${p.dir === 'asc' ? '<' : '>'} A[J-1,OSZLOP]
+      /* A teljes sorok cseréje */
+      for K <- 1, M
+        CS <- A[J,K]
+        A[J,K] <- A[J-1,K]
+        A[J-1,K] <- CS
+Ki: COPY(A[${p.row},${p.ocol}], 1, ${p.k})`,
+    steps: [
+      `<b>Generálás:</b> <code>STR_MTX_GEN(A,N,M,HOSSZ,SEED)</code> – egy hívás feltölti a ${p.n}×${p.m}-es mátrixot ${p.len} hosszú véletlen sztringekkel. A típus (STR_MTX, STR_ELEM) a segédletből jön.`,
+      `<b>Mi a „sorok rendezése oszlop szerint”?</b> A sorokat úgy rakjuk sorba, hogy a ${p.col}. oszlop értékei ${p.dir === 'asc' ? 'növekvők' : 'csökkenők'} legyenek – de a sorok <i>egyben</i> mozognak: ha két sort cserélünk, mind az ${p.m} elemüket cserélni kell (belső <code>for K</code> ciklus).`,
+      `<b>Buborékrendezés (a gyakorlatok formája):</b> <code>for I <- 1, N-1</code>, belül <code>for J <- N, I+1, -1</code> (visszafelé), és a szomszédos J. és J-1. sort hasonlítjuk. Így minden menetben a legkisebb${p.dir === 'asc' ? '' : ' (csökkenőnél a legnagyobb)'} elem „felbuborékol” az I. helyre.`,
+      `<b>Sztringek összehasonlítása:</b> a &lt; és &gt; sztringekre is működik, karakterkód szerint balról jobbra (a nagybetűk a kisbetűk előtt vannak, az ékezetes betűk a végén).`,
+      `<b>Az eredmény kiolvasása:</b> <code>COPY(A[${p.row},${p.ocol}], 1, ${p.k})</code> – a sztring első ${p.k} karaktere (COPY(sztring, kezdőpozíció, hossz)).`,
+      `<b>Eredmény:</b> a rendezett mátrix ${p.row}. sorának ${p.ocol}. eleme: <code>${esc(B[p.row - 1][p.ocol - 1])}</code> → <b>${esc(ans)}</b>. Figyelj a kis- és nagybetűkre, valamint a 0 (nulla) és O (betű) különbségére!`,
+    ],
+    data: { kind: 'mtx', before: orig, after: B, col: p.col, row: p.row, ocol: p.ocol },
+    answer: ans, answerKind: 'str',
+  };
+}
+
+function buildNeptun(p) {
+  const nep = STR_VEKT_GEN(p.n, p.len, p.nseed), jegy = NUM_VEKT_GEN(p.n, 1, 5, p.jseed);
+  const idx = nep.map((_, i) => i);
+  // buborékrendezés stabilan, a kód szerint
+  for (let i = 0; i < p.n - 1; i++)
+    for (let j = p.n - 1; j > i; j--) {
+      const a = idx[j], b = idx[j - 1];
+      if (jegy[a] > jegy[b] || (jegy[a] === jegy[b] && strLess(nep[a], nep[b]))) { idx[j] = b; idx[j - 1] = a; }
+    }
+  const ans = nep[idx[p.pos - 1]];
+  const counts = [5, 4, 3, 2, 1].map(g => [g, jegy.filter(x => x === g).length]);
+  return {
+    type: 't3', title: '3. feladat – rendezés két kulcs szerint (Neptun)',
+    text: `Egy hallgatói nyilvántartásban ${p.n} hallgató szerepel. Mindenkinek két adata van, az egyik a Neptun kód, a másik egy érdemjegy. Az adatokat véletlenszerűen generáljuk. A Neptun kódokat a STR_VEKT_GEN szubrutinnal (${p.n} db, ${p.len} karakter hosszú sztring, ${p.nseed}-${sfx(p.nseed)} Seed értékkel), az érdemjegyeket a NUM_VEKT_GEN szubrutinnal (${p.n} db egész szám 1-től 5-ig, ${p.jseed}-${sfx(p.jseed)} Seed értékkel)! A generált adatokat összetartozóknak tekintve (azaz pl. a tömbök első elemei az első hallgató két adata), készítsen olyan rendezett listát, amely az érdemjegyek szerint csökkenő, azon belül (azaz azonos jegyek esetén) pedig Neptun kódok szerint növekvő! Adja meg az így keletkezett lista ${p.pos}. helyére került hallgató Neptun kódját!`,
+    consts: `Konstans:\n\nN ${p.n}\nHOSSZ ${p.len}\nNSEED ${p.nseed}\nJTOL 1\nJIG 5\nJSEED ${p.jseed}\nHELY ${p.pos}`,
+    table: [
+      ['A hallgatók Neptun kódjai', 'NEPTUN', 'STR_VEKTOR', 'M,O'],
+      ['A hallgatók érdemjegyei', 'JEGY', 'NUM_VEKTOR', 'M'],
+      ['Csere segédváltozója (kód)', 'CSN', 'STR_ELEM', 'M'],
+      ['Csere segédváltozója (jegy)', 'CSJ', 'Egész', 'M'],
+      ['Külső ciklusváltozó', 'I', 'Egész', 'M'],
+      ['Belső ciklusváltozó', 'J', 'Egész', 'M'],
+    ],
+    code:
+`STR_VEKT_GEN(NEPTUN, N, HOSSZ, NSEED)
+NUM_VEKT_GEN(JEGY, N, JTOL, JIG, JSEED)
+/* Buborékrendezés: jegy szerint csökkenő, azon belül Neptun szerint növekvő */
+for I <- 1, N-1
+  for J <- N, I+1, -1
+    if (JEGY[J] > JEGY[J-1]) OR
+       ((JEGY[J] = JEGY[J-1]) AND (NEPTUN[J] < NEPTUN[J-1]))
+      /* Az összetartozó adatokat együtt cseréljük */
+      CSJ <- JEGY[J]
+      JEGY[J] <- JEGY[J-1]
+      JEGY[J-1] <- CSJ
+      CSN <- NEPTUN[J]
+      NEPTUN[J] <- NEPTUN[J-1]
+      NEPTUN[J-1] <- CSN
+Ki: NEPTUN[HELY]`,
+    steps: [
+      `<b>Két generálás, két tömb:</b> a kódok STR_VEKT_GEN-nel (STR_VEKTOR), a jegyek NUM_VEKT_GEN-nel (NUM_VEKTOR, TOL=1, IG=5) készülnek. Az I. hallgató adatai: NEPTUN[I] és JEGY[I] – ezek „összetartoznak”.`,
+      `<b>Két rendezési kulcs:</b> elsődleges a jegy (csökkenő), másodlagos a Neptun kód (növekvő). A J. elem akkor kerüljön a J-1. elé, ha <i>nagyobb a jegye</i>, VAGY <i>ugyanakkora a jegye és kisebb a kódja</i>.`,
+      `<b>Együtt cserélünk!</b> Ha csak a jegyeket cserélnénk, a kódok „elválnának” a jegyüktől. Ezért mindkét tömbben cserélünk (két segédváltozóval, mert a típusuk különböző). Alternatíva: rekordtípus (HALLGATO Rekord NEPTUN, JEGY) vagy indextábla – mindhárom jó megoldás.`,
+      `<b>Zárójelezés:</b> az AND erősebb, mint az OR, de vizsgán mindig tegyél zárójelet – így biztosan helyes és olvasható.`,
+      `<b>Ellenőrzés:</b> a jegyek eloszlása: ${counts.map(([g, c]) => `${g}-es: ${c} db`).join(', ')}. A ${p.pos}. hely ${(() => { let acc = 0; for (const [g, c] of counts) { if (p.pos <= acc + c) return `a ${g}-es jegyűek között van (${p.pos - acc}. a ${g}-esek közül)`; acc += c; } return ''; })()}.`,
+      `<b>Eredmény:</b> <b>${esc(ans)}</b> (kis- és nagybetű számít!).`,
+    ],
+    data: { kind: 'neptun', rows: idx.map((k, i) => [i + 1, nep[k], jegy[k], k + 1]), pos: p.pos },
+    answer: ans, answerKind: 'str',
+  };
+}
+
+/* =====================================================================
+   4. FELADATTÍPUS – bináris keresőfa, huszár útja
+   ===================================================================== */
+function bstBuild(seq) {
+  const nodes = new Map(); let root = null; const log = [];
+  for (const x of seq) {
+    nodes.set(x, { v: x, l: null, r: null });
+    if (root === null) { root = x; log.push({ x, path: [], side: null, parent: null }); continue; }
+    let akt = root, szulo = null, path = [];
+    while (akt !== null) {
+      szulo = akt; const goLeft = x < akt; path.push([akt, goLeft ? 'bal' : 'jobb']);
+      akt = goLeft ? nodes.get(akt).l : nodes.get(akt).r;
+    }
+    const side = x < szulo ? 'l' : 'r';
+    nodes.get(szulo)[side] = x;
+    log.push({ x, path, side, parent: szulo });
+  }
+  return { root, nodes, log };
+}
+function buildBST(p) {
+  const t = bstBuild(p.seq);
+  const sorted = [...p.seq].sort((a, b) => a - b);
+  const kids = sorted.map(v => { const n = t.nodes.get(v); return [v, n.l, n.r]; });
+  return {
+    type: 't4', kind: 'bst', title: '4. feladat – bináris keresőfa',
+    text: `Hozza létre a bináris keresőfát egy kezdetben üres fából az alábbi elemek megadott sorrendben történő beszúrásával!<br><br>Beszúrandó elemek: ${p.seq.join(', ')}.<br><br><span class="tag">SEGÍTSÉG</span> Rendelje hozzá az egyes csúcsokhoz azok közvetlen leszármazottait! Ha egy csúcsnak nincs leszármazottja, hagyja üresen a hozzá tartozó mezőt!`,
+    seq: p.seq, tree: t, kids,
+    answer: kids.map(([v, l, r]) => `${v}:${[l, r].filter(x => x !== null).join('|')}`).join(' '),
+  };
+}
+
+const LEPS = [-2, -1, 1, 2, 2, 1, -1, -2];
+const LEPO = [1, 2, 2, 1, -1, -2, -2, -1];
+/* A jegyzet PROBAL eljárásának szimulációja; minden lépést naplóz. */
+function knightTrace(N, sS, sO, maxEvents = 400) {
+  const T = Array.from({ length: N + 1 }, () => new Array(N + 1).fill(0));
+  T[sS][sO] = 1;
+  const ev = [{ t: 'start', s: sS, o: sO, n: 1 }];
+  let firstBack = -1, snapshot = null, vanmego = false;
+  function probal(lepes, s, o) {
+    let irany = 0;
+    do {
+      const ks = s + LEPS[irany], ko = o + LEPO[irany];
+      if (ks >= 1 && ks <= N && ko >= 1 && ko <= N && T[ks][ko] === 0) {
+        T[ks][ko] = lepes; ev.push({ t: 'step', s: ks, o: ko, n: lepes, dir: irany + 1, from: [s, o] });
+        if (lepes < N * N) {
+          probal(lepes + 1, ks, ko);
+          if (!vanmego) {
+            if (firstBack < 0) { firstBack = ev.length; snapshot = T.map(r => r.slice()); }
+            T[ks][ko] = 0; ev.push({ t: 'back', s: ks, o: ko, n: lepes });
+            if (ev.length > maxEvents) throw 'stop'; /* az animációhoz elég az eleje */
+          }
+        } else vanmego = true;
+      }
+      irany++;
+    } while (!(vanmego || irany > 7));
+  }
+  try { probal(2, sS, sO); } catch (e) { /* stack */ }
+  return { N, events: ev, firstBackAt: firstBack, snapshot };
+}
+function buildKnight(p) {
+  const N = p.n;
+  const start = { bl: [N, 1], tl: [1, 1], br: [N, N], tr: [1, N] }[p.corner || 'bl'];
+  const tr = knightTrace(N, start[0], start[1]);
+  const snap = tr.snapshot;
+  const steps = snap ? Math.max(...snap.flat()) : 0;
+  const cornerTxt = { bl: 'bal alsó', tl: 'bal felső', br: 'jobb alsó', tr: 'jobb felső' }[p.corner || 'bl'];
+  return {
+    type: 't4', kind: 'knight', title: '4. feladat – huszár útja',
+    text: `Milyen megoldást ad az első visszalépésig a tanult „Huszár útja” problémát megoldó rekurzív szubrutin ${N}×${N}-${N === 5 ? 'ös' : N === 6 ? 'os' : 'es'} sakktáblán, a ${cornerTxt} mezőről indulva?<br><br><span class="tag">SEGÍTSÉG</span> Írja a táblázat megfelelő mezőibe a lépések sorszámát! Azokat a mezőket, amelyekre a huszár még nem lépett, hagyja üresen!`,
+    N, start, trace: tr, snap, maxStep: steps,
+    answer: snap ? snap.slice(1).map(r => r.slice(1).join(',')).join(';') : '',
+  };
+}
+
+/* =====================================================================
+   A VIZSGAFELADATOK (képernyőfotókról) – fix paraméterekkel
+   ===================================================================== */
+const EXAM = [
+  { id: 'e1a', group: 1, build: () => buildDigits({ tol: 123, ig: 4567, cond: 'allOdd' }), expect: '370' },
+  { id: 'e1b', group: 1, build: () => buildStatements({ tol: 123, ig: 789, s1: 'odd', s2: 'tens5', logic: 'exact' }), expect: '333' },
+  { id: 'e1c', group: 1, build: () => buildStatements({ tol: 123, ig: 789, s1: 'odd', s2: 'tens5', logic: 'least' }), expect: '632' },
+  { id: 'e2a', group: 2, build: () => buildVector({ n: 80, tol: 0, ig: 5000, seed: 2, rel: '>', thr: 1000, agg: 'avg' }), expect: '2903,6' },
+  { id: 'e2b', group: 2, build: () => buildVector({ n: 100, tol: 0, ig: 5000, seed: 1, rel: '<', thr: 2000, agg: 'sum' }), expect: '42442' },
+  { id: 'e3a', group: 3, build: () => buildCircles({ n: 50, rtol: 1, rig: 100, rseed: 20, stol: 1, sig: 360, sseed: 30, what: 'per' }), expect: '258,2' },
+  { id: 'e3b', group: 3, build: () => buildMatrix({ n: 10, m: 5, len: 25, seed: 1, col: 3, dir: 'asc', row: 1, ocol: 5, k: 5 }), expect: 'O3EI9' },
+  { id: 'e3c', group: 3, build: () => buildNeptun({ n: 100, len: 6, nseed: 1, jseed: 2, pos: 25 }), expect: 'VxtG70' },
+  { id: 'e4a', group: 4, build: () => buildBST({ seq: [20, 12, 28, 8, 16, 25, 35, 10, 5, 14, 18, 30, 23, 27, 15] }) },
+  { id: 'e4b', group: 4, build: () => buildBST({ seq: [18, 21, 24, 22, 10, 4, 33, 9, 5, 1, 17, 19, 25, 12, 14] }) },
+  { id: 'e4c', group: 4, build: () => buildKnight({ n: 5, corner: 'bl' }) },
+];
+
+/* =====================================================================
+   Véletlen gyakorlófeladatok
+   ===================================================================== */
+function mulberry(seed) { let a = seed >>> 0; return () => { a += 0x6D2B79F5; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const GEN = {
+  t1(rng) {
+    if (rng() < 0.4) {
+      const tol = rint(rng, 10, 900), ig = tol + rint(rng, 300, 6000);
+      return buildDigits({ tol, ig, cond: pick(rng, Object.keys(DIGIT_CONDS)) });
+    }
+    const keys = Object.keys(STATEMENTS); let s1 = pick(rng, keys), s2; do { s2 = pick(rng, keys); } while (s2 === s1 || (s1 === 'odd' && s2 === 'even') || (s1 === 'even' && s2 === 'odd'));
+    const tol = rint(rng, 100, 500), ig = tol + rint(rng, 200, 900);
+    return buildStatements({ tol, ig, s1, s2, logic: pick(rng, Object.keys(LOGIC)) });
+  },
+  t2(rng) {
+    const n = pick(rng, [50, 60, 80, 100]), ig = pick(rng, [1000, 2000, 5000, 9999]);
+    const thr = Math.round(ig * (0.2 + rng() * 0.6) / 100) * 100;
+    return buildVector({ n, tol: 0, ig, seed: rint(rng, 1, 30), rel: pick(rng, ['>', '<', '>=', '<=']), thr, agg: pick(rng, ['avg', 'avg', 'sum', 'count', 'max', 'min']) });
+  },
+  t3(rng) {
+    const r = rng();
+    if (r < 0.34) return buildCircles({ n: pick(rng, [30, 40, 50, 60]), rtol: 1, rig: pick(rng, [50, 100, 200]), rseed: rint(rng, 1, 40), stol: 1, sig: 360, sseed: rint(rng, 1, 40), what: rng() < 0.7 ? 'per' : 'area' });
+    if (r < 0.67) { const n = rint(rng, 6, 10), m = rint(rng, 3, 6); return buildMatrix({ n, m, len: pick(rng, [10, 15, 20, 25]), seed: rint(rng, 1, 20), col: rint(rng, 1, m), dir: rng() < 0.7 ? 'asc' : 'desc', row: rint(rng, 1, n), ocol: rint(rng, 1, m), k: 5 }); }
+    return buildNeptun({ n: pick(rng, [50, 80, 100]), len: 6, nseed: rint(rng, 1, 20), jseed: rint(rng, 1, 20), pos: rint(rng, 5, 45) });
+  },
+  bst(rng) {
+    const set = new Set(); while (set.size < 15) set.add(rint(rng, 1, 40));
+    return buildBST({ seq: [...set] });
+  },
+  knight(rng) { return buildKnight({ n: pick(rng, [4, 5, 5, 5, 6]), corner: rng() < 0.6 ? 'bl' : pick(rng, ['tl', 'br', 'tr']) }); },
+};
+
+function checkAnswer(task, given) {
+  const g = normAns(given), a = normAns(task.answer);
+  if (task.answerKind === 'str') return String(given).trim() === String(task.answer);
+  if (task.answerKind === 'real1') return g === a || (g.match(/^-?\d+(,\d+)?$/) && Math.abs(parseFloat(g.replace(',', '.')) - parseFloat(a.replace(',', '.'))) < 0.001);
+  return g === a;
+}
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+root.ALGO = { Rng, KARAKTEREK, KISBETUK, NAGYBETUK, SZAMJEGYEK, EGYEB, NUM_VEKT_GEN, NUM_MTX_GEN, STR_VEKT_GEN, STR_MTX_GEN,
+  buildDigits, buildStatements, buildVector, buildCircles, buildMatrix, buildNeptun, buildBST, buildKnight, bstBuild, knightTrace,
+  EXAM, GEN, mulberry, checkAnswer, esc, fmt1, LEPS, LEPO, DIGIT_CONDS, STATEMENTS, LOGIC };
+})(typeof window !== 'undefined' ? window : globalThis);
