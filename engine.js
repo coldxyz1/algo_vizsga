@@ -191,7 +191,7 @@ function buildVector(p) {
   const sel = a.filter(test);
   const sum = sel.reduce((s, x) => s + x, 0);
   let answer, ak = 'int', code, table;
-  const head = `NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, MAG)`;
+  const head = `NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, TSEED)`;
   const base = [['A generált számok', 'T', 'NUM_VEKTOR', 'M'], ['Ciklusváltozó', 'K', 'Egész', 'M']];
   if (p.agg === 'avg') {
     answer = sel.length ? fmt1(sum / sel.length) : '-'; ak = 'real1';
@@ -258,7 +258,7 @@ else
     consts: `DARAB ${p.n}\nALSO ${p.tol}\nFELSO ${p.ig}\nMAG ${p.seed}\nHATAR ${p.thr}`,
     seged: true, table, code,
     steps: [
-      `<b>Generálás a segédletből:</b> a NUM_VEKT_GEN fejléce <code>NUM_VEKT_GEN(A,N,TOL,IG,SEED)</code> – ezek a <i>szubrutin saját</i> paraméternevei. Mi a saját neveinkkel hívjuk: <code>NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, MAG)</code>. A sorrend a fontos: tömb, darab, alsó határ, felső határ, Seed. A <code>NUM_VEKTOR</code> típus a segédletben már létezik.`,
+      `<b>Generálás a segédletből:</b> a NUM_VEKT_GEN fejléce <code>NUM_VEKT_GEN(A,N,TOL,IG,SEED)</code> – ezek a <i>szubrutin saját</i> paraméternevei. Mi a saját neveinkkel hívjuk: <code>NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, TSEED)</code>. A sorrend a fontos: tömb, darab, alsó határ, felső határ, Seed. A <code>NUM_VEKTOR</code> típus a segédletben már létezik.`,
       `<b>Miért nem A, N, I, DB?</b> Mert ezek a nevek már szerepelnek a Segedszubrutinok.txt szubrutinjaiban, és a PszKodIDE-ben egy névnek egyedinek kell lennie. Ezért a saját változóink: T (tömb), K (ciklusváltozó), SZAML (számláló).`,
       `<b>Miért mindig ugyanaz a „véletlen”?</b> A <code>RANDOMSEED(SEED)</code> rögzíti a generátor kezdőállapotát, így ugyanazzal a Seed-del mindig ugyanazt a sorozatot kapjuk – ezért van egyértelmű helyes válasz.`,
       `<b>Szűrés:</b> for ciklussal végigmegyünk T[1]..T[DARAB]-on, és csak a <code>T[K] ${p.rel} ${p.thr}</code> elemekkel foglalkozunk.`,
@@ -298,8 +298,8 @@ function buildCircles(p) {
       ['Ciklusváltozó', 'K', 'Egész', 'M'],
     ],
     code:
-`NUM_VEKT_GEN(R, DARAB, RALSO, RFELSO, RMAG)
-NUM_VEKT_GEN(SZOG, DARAB, SZALSO, SZFELSO, SZMAG)
+`NUM_VEKT_GEN(R, DARAB, RALSO, RFELSO, RSEED)
+NUM_VEKT_GEN(SZOG, DARAB, SZALSO, SZFELSO, SZSEED)
 OSSZ <- 0
 for K <- 1, DARAB
   ${v} <- ${formula}
@@ -307,7 +307,7 @@ for K <- 1, DARAB
 ATLAG <- OSSZ / DARAB
 Ki: VSTR(ATLAG, 1)`,
     steps: [
-      `<b>Két külön generálás:</b> a sugarak és a szögek külön Seed-del készülnek, ezért <b>két</b> NUM_VEKT_GEN hívás kell, két külön vektorba (R és SZOG). Az azonos indexű elemek tartoznak össze: R[K] és SZOG[K] együtt adják a K. körcikket. A sorrend is számít: előbb a sugarak, aztán a szögek.`,
+      `<b>Két külön generálás:</b> a sugarak és a szögek külön Seed-del készülnek, ezért <b>két</b> NUM_VEKT_GEN hívás kell, két külön vektorba (R és SZOG). Az azonos indexű elemek tartoznak össze: R[K] és SZOG[K] együtt adják a K. körcikket. (Mindkét szubrutin a saját Seed-jével indítja újra a véletlengenerátort, ezért a két hívás sorrendje mindegy.)`,
       isArea
         ? `<b>Terület arányosítással:</b> a teljes kör területe r²·π, ennek α/360 része a körcikk: <code>R[K]*R[K]*PI*SZOG[K]/360</code>.`
         : `<b>Kerület arányosítással:</b> a teljes kör kerülete 2·r·π; a körív ennek α/360 része: 2·r·π·α/360. A körcikk kerülete = körív + a két sugár: <code>2*R[K]*PI*SZOG[K]/360 + 2*R[K]</code>. (Ne felejtsd el a 2·r-t!)`,
@@ -350,7 +350,7 @@ function buildMatrix(p) {
       ['Oszlopindex a sorcseréhez', 'P', 'Egész', 'M'],
     ],
     code:
-`STR_MTX_GEN(T, SOROK, OSZLOPOK, SZHOSSZ, MAG)
+`STR_MTX_GEN(T, SOROK, OSZLOPOK, SZHOSSZ, TSEED)
 /* Buborékrendezés a RENDOSZ. oszlop szerint, ${p.dir === 'asc' ? 'növekvő' : 'csökkenő'} sorrendben */
 for K <- 1, SOROK-1
   for L <- SOROK, K+1, -1
@@ -362,7 +362,7 @@ for K <- 1, SOROK-1
         T[L-1,P] <- CS
 Ki: COPY(T[${p.row},${p.ocol}], 1, ${p.k})`,
     steps: [
-      `<b>Generálás:</b> <code>STR_MTX_GEN(T, SOROK, OSZLOPOK, SZHOSSZ, MAG)</code> – egy hívás feltölti a ${p.n}×${p.m}-es mátrixot ${p.len} hosszú véletlen sztringekkel. A típusok (STR_MTX, STR_ELEM) a segédletből jönnek. (A, N, M, HOSSZ, SEED, I, J foglalt nevek a segédletben, ezért T, SOROK, OSZLOPOK, SZHOSSZ, MAG, K, L a saját neveink.)`,
+      `<b>Generálás:</b> <code>STR_MTX_GEN(T, SOROK, OSZLOPOK, SZHOSSZ, TSEED)</code> – egy hívás feltölti a ${p.n}×${p.m}-es mátrixot ${p.len} hosszú véletlen sztringekkel. A típusok (STR_MTX, STR_ELEM) a segédletből jönnek. (A, N, M, HOSSZ, SEED, I, J foglalt nevek a segédletben, ezért T, SOROK, OSZLOPOK, SZHOSSZ, TSEED, K, L a saját neveink.)`,
       `<b>Mi a „sorok rendezése oszlop szerint”?</b> A sorokat úgy rakjuk sorba, hogy a ${p.col}. oszlop értékei ${p.dir === 'asc' ? 'növekvők' : 'csökkenők'} legyenek – de a sorok <i>egyben</i> mozognak: ha két sort cserélünk, mind az ${p.m} elemüket cserélni kell (belső <code>for P</code> ciklus).`,
       `<b>Buborékrendezés (a gyakorlatok formája):</b> <code>for K <- 1, SOROK-1</code>, belül <code>for L <- SOROK, K+1, -1</code> (visszafelé), és a szomszédos L. és L−1. sort hasonlítjuk. Így minden menetben a legkisebb${p.dir === 'asc' ? '' : ' (csökkenőnél a legnagyobb)'} elem „felbuborékol” a K. helyre.`,
       `<b>Sztringek összehasonlítása:</b> a &lt; és &gt; sztringekre is működik, karakterkód szerint balról jobbra (a nagybetűk a kisbetűk előtt vannak, az ékezetes betűk a végén).`,
@@ -398,8 +398,8 @@ function buildNeptun(p) {
       ['Belső ciklusváltozó', 'L', 'Egész', 'M'],
     ],
     code:
-`STR_VEKT_GEN(NEPTUN, DARAB, KODHOSSZ, KODMAG)
-NUM_VEKT_GEN(JEGY, DARAB, JEGYALSO, JEGYFELSO, JEGYMAG)
+`STR_VEKT_GEN(NEPTUN, DARAB, KODHOSSZ, NSEED)
+NUM_VEKT_GEN(JEGY, DARAB, JEGYALSO, JEGYFELSO, JSEED)
 /* Buborékrendezés: jegy szerint csökkenő, azon belül Neptun szerint növekvő */
 for K <- 1, DARAB-1
   for L <- DARAB, K+1, -1
@@ -570,7 +570,7 @@ function buildLetterCount(p) {
       ['Karakterpozíció', 'P', 'Egész', 'M'],
     ],
     code:
-`STR_MTX_GEN(T, SOROK, OSZLOPOK, SZHOSSZ, MAG)
+`STR_MTX_GEN(T, SOROK, OSZLOPOK, SZHOSSZ, TSEED)
 for K <- 1, SOROK
   /* A K. sor karaktereinek megszámolása */
   SZAML <- 0
@@ -588,7 +588,7 @@ for K <- 1, SOROK
       ${id} <- SZAML
 Ki: ${id}`,
     steps: [
-      `<b>Generálás:</b> <code>STR_MTX_GEN(T, SOROK, OSZLOPOK, SZHOSSZ, MAG)</code> – ${p.n} sor, ${p.m} oszlop, minden cellában egy ${p.len} karakteres sztring.`,
+      `<b>Generálás:</b> <code>STR_MTX_GEN(T, SOROK, OSZLOPOK, SZHOSSZ, TSEED)</code> – ${p.n} sor, ${p.m} oszlop, minden cellában egy ${p.len} karakteres sztring.`,
       `<b>Mit számolunk?</b> Soronként az összes cella összes karakterét megnézzük, és megszámoljuk, hány ${cls.note}. Egy sorban így ${p.m}·${p.len} = ${p.m * p.len} karaktert vizsgálunk.`,
       `<b>Három egymásba ágyazott ciklus:</b> K a sorokon, L az oszlopokon, P egy sztring karakterein megy végig. A sztring P. karaktere: <code>SZO[P]</code>, a hossza: <code>LENGTH(SZO)</code>.`,
       `<b>Halmazzal egyszerű:</b> <code>C IN ${cls.set}</code> igaz, ha C benne van a halmazban. Az ékezetes betűk (á, é, ő…) nincsenek benne.`,

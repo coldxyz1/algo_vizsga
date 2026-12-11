@@ -64,7 +64,7 @@ window.ELI5 = [
   ask: 'Kérj a gépből 80 „véletlen” számot 0 és 5000 között (2-es Seed-del), és számold ki az 1000-nél nagyobbak átlagát.',
   imagine: 'Van egy zsák, benne 80 cetli számokkal. Kiveszed egyenként: ha a szám nagyobb 1000-nél, beteszed a kosárba (összeadod), és megszámolod. A végén: átlag = a kosárban lévő számok összege osztva a darabszámukkal.',
   steps: [
-    'A zsák megtöltése: nem kézzel írjuk a számokat, hanem a segédlet NUM_VEKT_GEN szubrutinja csinálja meg. Csak megmondjuk neki: hova (T), hányat (DARAB=80), honnan (ALSO=0), meddig (FELSO=5000), és melyik Seed-del (MAG=2): <code>NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, MAG)</code>. (Az A, N, TOL, IG, SEED nevek a segédletben már foglaltak, ezért saját neveket adunk – a sorrend a fontos.)',
+    'A zsák megtöltése: nem kézzel írjuk a számokat, hanem a segédlet NUM_VEKT_GEN szubrutinja csinálja meg. Csak megmondjuk neki: hova (T), hányat (DARAB=80), honnan (ALSO=0), meddig (FELSO=5000), és melyik Seed-del (TSEED=2): <code>NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, TSEED)</code>. (Az A, N, TOL, IG, SEED nevek a segédletben már foglaltak, ezért saját neveket adunk – a sorrend a fontos.)',
     'A Seed olyan, mint egy recept-szám: ugyanazzal a Seed-del mindig ugyanazok a „véletlen” számok jönnek ki. Ezért van egyetlen jó válasz.',
     'Két üres doboz: az összeg (<code>OSSZ <- 0</code>) és a darabszám (<code>SZAML <- 0</code>).',
     'Kivesszük a cetliket egyenként: <code>for K <- 1, DARAB</code>. A K. cetli: <code>T[K]</code>.',
@@ -74,7 +74,7 @@ window.ELI5 = [
   ],
   example: 'Kicsiben: ha a cetlik 500, 2000, 3000, 800 → 1000 felettiek: 2000 és 3000 → összeg 5000, darab 2 → átlag 2500.',
   boxes: [['T', 'a zsák (80 szám) – NUM_VEKTOR típus a segédletből'], ['K', 'hányadik cetlinél tartunk'], ['OSSZ', 'a kosárba tett számok összege'], ['SZAML', 'hány szám van a kosárban'], ['ATLAG', 'az eredmény (Valós)']],
-  code: ['NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, MAG)', 'OSSZ <- 0', 'SZAML <- 0', 'for K <- 1, DARAB', '  if T[K] > HATAR', '    OSSZ <- OSSZ + T[K]', '    SZAML <- SZAML + 1', 'ATLAG <- OSSZ / SZAML', 'Ki: VSTR(ATLAG, 1)'],
+  code: ['NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, TSEED)', 'OSSZ <- 0', 'SZAML <- 0', 'for K <- 1, DARAB', '  if T[K] > HATAR', '    OSSZ <- OSSZ + T[K]', '    SZAML <- SZAML + 1', 'ATLAG <- OSSZ / SZAML', 'Ki: VSTR(ATLAG, 1)'],
   kid: ['Megtöltjük a zsákot.', 'Üres összeg.', 'Üres darabszám.', 'Minden cetli sorra.', 'Nagyobb 1000-nél?', 'Hozzáadjuk.', 'Számoljuk.', 'Átlag = összeg / darab.', 'Kiírjuk egy tizedesre kerekítve.'],
 },
 {
@@ -82,7 +82,7 @@ window.ELI5 = [
   ask: 'Kérj 100 számot 0 és 5000 között (1-es Seed), és add össze a 2000-nél kisebbeket.',
   imagine: 'Ugyanaz a zsák, mint az átlagnál, csak most nem kell számolni a darabot és osztani: a kosárba tett számokat csak összeadjuk.',
   steps: [
-    'Zsák megtöltése: <code>NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, MAG)</code> – most DARAB=100, MAG=1.',
+    'Zsák megtöltése: <code>NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, TSEED)</code> – most DARAB=100, TSEED=1.',
     'Üres összeg: <code>OSSZ <- 0</code>.',
     'Minden cetli: <code>for K <- 1, DARAB</code>.',
     'Ha kisebb 2000-nél: <code>if T[K] < HATAR</code> → hozzáadjuk: <code>OSSZ <- OSSZ + T[K]</code>.',
@@ -90,7 +90,7 @@ window.ELI5 = [
   ],
   example: 'Kicsiben: 1500, 2500, 300 → 2000 alattiak: 1500 + 300 = 1800.',
   boxes: [['T', 'a zsák (100 szám)'], ['K', 'hányadik cetli'], ['OSSZ', 'az összeg – ez az eredmény']],
-  code: ['NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, MAG)', 'OSSZ <- 0', 'for K <- 1, DARAB', '  if T[K] < HATAR', '    OSSZ <- OSSZ + T[K]', 'Ki: OSSZ'],
+  code: ['NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, TSEED)', 'OSSZ <- 0', 'for K <- 1, DARAB', '  if T[K] < HATAR', '    OSSZ <- OSSZ + T[K]', 'Ki: OSSZ'],
   kid: ['Zsák megtöltése.', 'Üres összeg.', 'Minden cetli.', 'Kisebb 2000-nél?', 'Hozzáadjuk.', 'Kiírjuk.'],
 },
 {
@@ -98,7 +98,7 @@ window.ELI5 = [
   ask: '50 pizzaszelet (körcikk) van. Mindegyiknek van egy sugara és egy szöge. Számold ki, átlagosan mekkora a „kerületük” (a szélük hossza körbe).',
   imagine: 'Egy pizzaszelet széle három részből áll: a két egyenes vágás (mindkettő a sugár hosszú) és a kerek, ívelt szél. Ha a teljes pizza kerülete 2·r·π, akkor a szelet íve ennek csak egy része: annyiad része, ahányad része a szög a 360 foknak.',
   steps: [
-    'Két zsák kell: egy a sugaraknak (R), egy a szögeknek (SZOG). Mindkettőt NUM_VEKT_GEN tölti, <b>két külön hívással</b>, saját Seed-del: <code>NUM_VEKT_GEN(R, DARAB, RALSO, RFELSO, RMAG)</code> és <code>NUM_VEKT_GEN(SZOG, DARAB, SZALSO, SZFELSO, SZMAG)</code> (a számokat konstansként adjuk meg: 50, 1, 100, 20 és 1, 360, 30).',
+    'Két zsák kell: egy a sugaraknak (R), egy a szögeknek (SZOG). Mindkettőt NUM_VEKT_GEN tölti, <b>két külön hívással</b>, saját Seed-del: <code>NUM_VEKT_GEN(R, DARAB, RALSO, RFELSO, RSEED)</code> és <code>NUM_VEKT_GEN(SZOG, DARAB, SZALSO, SZFELSO, SZSEED)</code> (a számokat konstansként adjuk meg: 50, 1, 100, 20 és 1, 360, 30).',
     'A K. szelet sugara R[K], szöge SZOG[K] – ugyanazon a K-n vannak, ezért összetartoznak.',
     'Ív hossza: teljes kerület × szög / 360 = <code>2*R[K]*PI*SZOG[K]/360</code>. (Ha a szög 90°, az a pizza negyede.)',
     'A szelet kerülete = ív + két sugár: <code>KER <- 2*R[K]*PI*SZOG[K]/360 + 2*R[K]</code>.',
@@ -107,7 +107,7 @@ window.ELI5 = [
   ],
   example: 'Példa: r = 10, szög = 90° → teljes kerület 2·10·3.1415 = 62,83 → negyede (90/360) = 15,71 → plusz két sugár (20) → 35,71.',
   boxes: [['R', 'sugarak zsákja'], ['SZOG', 'szögek zsákja'], ['KER', 'az aktuális szelet kerülete (Valós)'], ['OSSZ', 'összeg (Valós)'], ['ATLAG', 'eredmény (Valós)'], ['K', 'hányadik szelet']],
-  code: ['NUM_VEKT_GEN(R, DARAB, RALSO, RFELSO, RMAG)', 'NUM_VEKT_GEN(SZOG, DARAB, SZALSO, SZFELSO, SZMAG)', 'OSSZ <- 0', 'for K <- 1, DARAB', '  KER <- 2*R[K]*PI*SZOG[K]/360 + 2*R[K]', '  OSSZ <- OSSZ + KER', 'ATLAG <- OSSZ / DARAB', 'Ki: VSTR(ATLAG, 1)'],
+  code: ['NUM_VEKT_GEN(R, DARAB, RALSO, RFELSO, RSEED)', 'NUM_VEKT_GEN(SZOG, DARAB, SZALSO, SZFELSO, SZSEED)', 'OSSZ <- 0', 'for K <- 1, DARAB', '  KER <- 2*R[K]*PI*SZOG[K]/360 + 2*R[K]', '  OSSZ <- OSSZ + KER', 'ATLAG <- OSSZ / DARAB', 'Ki: VSTR(ATLAG, 1)'],
   kid: ['Sugarak zsákja.', 'Szögek zsákja.', 'Üres összeg.', 'Minden szelet sorra.', 'Ív + két sugár.', 'Hozzáadjuk.', 'Osztunk 50-nel.', 'Kiírjuk.'],
 },
 {
@@ -115,7 +115,7 @@ window.ELI5 = [
   ask: 'Van egy 10 sorból és 5 oszlopból álló táblázat, minden cellában egy 25 betűs „szó”. Rendezd a <b>sorokat</b> a 3. oszlop szavai szerint ábécérendbe, aztán mondd meg az 1. sor 5. cellájának első 5 betűjét.',
   imagine: 'Mint egy osztálynévsor, ahol minden sor egy gyerek adatai (5 adat). Ha ábécébe rakod őket a 3. adat szerint, mindig az <b>egész sort</b> mozgatod, nem csak egy cellát – különben összekeverednének a gyerekek adatai.',
   steps: [
-    'A táblázatot a segédlet tölti fel: <code>STR_MTX_GEN(T, SOROK, OSZLOPOK, SZHOSSZ, MAG)</code> (10 sor, 5 oszlop, 25 hosszú szavak, Seed 1).',
+    'A táblázatot a segédlet tölti fel: <code>STR_MTX_GEN(T, SOROK, OSZLOPOK, SZHOSSZ, TSEED)</code> (10 sor, 5 oszlop, 25 hosszú szavak, Seed 1).',
     'Rendezés <b>buborékkal</b>: mindig két szomszédos sort hasonlítunk össze (L. és a fölötte lévő L−1.). Ha rossz sorrendben vannak, megcseréljük őket.',
     'Mi alapján? A 3. oszlop szava szerint: <code>if T[L,RENDOSZ] < T[L-1,RENDOSZ]</code> (RENDOSZ = 3). Szavakat is lehet hasonlítani: ábécé (pontosabban karakterkód) szerint.',
     'Csere: mind az 5 cellát cseréljük (<code>for P <- 1, OSZLOPOK</code>). Egy cseréhez kell egy „ideiglenes tál” (CS): tál ← lenti, lenti ← fenti, fenti ← tál. Különben az egyik érték elveszne.',
@@ -124,7 +124,7 @@ window.ELI5 = [
   ],
   example: 'Csere kicsiben: alma és körte helyet cserél: TÁL ← körte, alsó ← alma, felső ← TÁL. Tál nélkül: alsó ← alma, felső ← alsó = alma → mindkettő alma lenne!',
   boxes: [['T', 'a táblázat (STR_MTX a segédletből)'], ['CS', 'az ideiglenes tál a cseréhez (STR_ELEM)'], ['K', 'hányadik körnél tartunk'], ['L', 'melyik két sort hasonlítjuk'], ['P', 'melyik oszlopot cseréljük éppen']],
-  code: ['STR_MTX_GEN(T, SOROK, OSZLOPOK, SZHOSSZ, MAG)', 'for K <- 1, SOROK-1', '  for L <- SOROK, K+1, -1', '    if T[L,RENDOSZ] < T[L-1,RENDOSZ]', '      for P <- 1, OSZLOPOK', '        CS <- T[L,P]', '        T[L,P] <- T[L-1,P]', '        T[L-1,P] <- CS', 'Ki: COPY(T[1,5], 1, 5)'],
+  code: ['STR_MTX_GEN(T, SOROK, OSZLOPOK, SZHOSSZ, TSEED)', 'for K <- 1, SOROK-1', '  for L <- SOROK, K+1, -1', '    if T[L,RENDOSZ] < T[L-1,RENDOSZ]', '      for P <- 1, OSZLOPOK', '        CS <- T[L,P]', '        T[L,P] <- T[L-1,P]', '        T[L-1,P] <- CS', 'Ki: COPY(T[1,5], 1, 5)'],
   kid: ['Feltöltjük a táblázatot.', 'Körök.', 'Alulról felfelé két szomszédos sor.', 'Rossz sorrendben vannak?', 'Akkor az egész sort cseréljük, oszloponként:', 'tálba a lentit,', 'lentre a fentit,', 'fentre a tálból.', 'Kiírjuk az első 5 betűt.'],
 },
 {
@@ -132,7 +132,7 @@ window.ELI5 = [
   ask: '100 diáknak van Neptun kódja és jegye. Rakd sorba őket: elöl a legjobb jegyűek, és az azonos jegyűek közül ábécérendben a kód szerint. Ki lesz a 25.?',
   imagine: 'Mint egy verseny eredménylistája: először a pontszám dönt (nagyobb előrébb), és ha két embernek ugyanannyi pontja van, akkor a nevük ábécéje. Minden diák két cetlit visel (kód és jegy) – ezek mindig együtt mozognak.',
   steps: [
-    'Két zsák: kódok <code>STR_VEKT_GEN(NEPTUN, DARAB, KODHOSSZ, KODMAG)</code>, jegyek <code>NUM_VEKT_GEN(JEGY, DARAB, JEGYALSO, JEGYFELSO, JEGYMAG)</code> (számokkal: 100, 6, 1 és 100, 1, 5, 2). A K. diák: NEPTUN[K] és JEGY[K].',
+    'Két zsák: kódok <code>STR_VEKT_GEN(NEPTUN, DARAB, KODHOSSZ, NSEED)</code>, jegyek <code>NUM_VEKT_GEN(JEGY, DARAB, JEGYALSO, JEGYFELSO, JSEED)</code> (számokkal: 100, 6, 1 és 100, 1, 5, 2). A K. diák: NEPTUN[K] és JEGY[K].',
     'Buborékrendezés, mint előbb. Mikor kell az L. diáknak az L−1. elé kerülnie?',
     '…ha jobb a jegye: <code>JEGY[L] > JEGY[L-1]</code>, VAGY…',
     '…ha ugyanaz a jegye, de a kódja előrébb van az ábécében: <code>(JEGY[L] = JEGY[L-1]) AND (NEPTUN[L] < NEPTUN[L-1])</code>. A két részt OR köti össze, egy sorba írva.',
@@ -141,7 +141,7 @@ window.ELI5 = [
   ],
   example: 'Kicsiben: (abc, 4), (Xyz, 5), (aaa, 4) → sorrend: (Xyz, 5), majd a két 4-es ábécében: (aaa, 4), (abc, 4).',
   boxes: [['NEPTUN', 'kódok zsákja (STR_VEKTOR)'], ['JEGY', 'jegyek zsákja (NUM_VEKTOR)'], ['CSN', 'tál a kódnak'], ['CSJ', 'tál a jegynek'], ['K, L', 'ciklusok']],
-  code: ['STR_VEKT_GEN(NEPTUN, DARAB, KODHOSSZ, KODMAG)', 'NUM_VEKT_GEN(JEGY, DARAB, JEGYALSO, JEGYFELSO, JEGYMAG)', 'for K <- 1, DARAB-1', '  for L <- DARAB, K+1, -1', '    if (JEGY[L] > JEGY[L-1]) OR ((JEGY[L] = JEGY[L-1]) AND (NEPTUN[L] < NEPTUN[L-1]))', '      CSJ <- JEGY[L]', '      JEGY[L] <- JEGY[L-1]', '      JEGY[L-1] <- CSJ', '      CSN <- NEPTUN[L]', '      NEPTUN[L] <- NEPTUN[L-1]', '      NEPTUN[L-1] <- CSN', 'Ki: NEPTUN[HELY]'],
+  code: ['STR_VEKT_GEN(NEPTUN, DARAB, KODHOSSZ, NSEED)', 'NUM_VEKT_GEN(JEGY, DARAB, JEGYALSO, JEGYFELSO, JSEED)', 'for K <- 1, DARAB-1', '  for L <- DARAB, K+1, -1', '    if (JEGY[L] > JEGY[L-1]) OR ((JEGY[L] = JEGY[L-1]) AND (NEPTUN[L] < NEPTUN[L-1]))', '      CSJ <- JEGY[L]', '      JEGY[L] <- JEGY[L-1]', '      JEGY[L-1] <- CSJ', '      CSN <- NEPTUN[L]', '      NEPTUN[L] <- NEPTUN[L-1]', '      NEPTUN[L-1] <- CSN', 'Ki: NEPTUN[HELY]'],
   kid: ['Kódok.', 'Jegyek.', 'Körök.', 'Két szomszéd alulról.', 'Jobb a jegye, VAGY ugyanaz a jegy, de előrébb a kód?', 'Jegycsere: tál,', 'le,', 'fel.', 'Kódcsere: tál,', 'le,', 'fel.', 'Kiírjuk a 25.-et.'],
 },
 {
@@ -149,7 +149,7 @@ window.ELI5 = [
   ask: 'Egy szavakkal teli táblázatban számold meg soronként, hány angol kisbetű (a–z) van. Amelyik sorban a legkevesebb, ott mennyi?',
   imagine: 'Minden sor egy doboz tele betűkártyával. Soronként végignézed az összes kártyát, és megszámolod a sima kisbetűket (az ékezeteseket, nagybetűket, számokat, jeleket nem). Aztán megnézed, melyik doboz számlálója a legkisebb.',
   steps: [
-    'Táblázat a segédletből: <code>STR_MTX_GEN(T, SOROK, OSZLOPOK, SZHOSSZ, MAG)</code>.',
+    'Táblázat a segédletből: <code>STR_MTX_GEN(T, SOROK, OSZLOPOK, SZHOSSZ, TSEED)</code>.',
     'Sorról sorra: <code>for K <- 1, SOROK</code>. Minden sor elején a számláló újra 0: <code>SZAML <- 0</code>.',
     'A soron belül minden cella (<code>for L <- 1, OSZLOPOK</code>), és a cella szavában minden betű (<code>for P <- 1, LENGTH(SZO)</code>). A betű: <code>C <- SZO[P]</code>.',
     'Kisbetű-e? <code>C IN [\'a\'..\'z\']</code> (benne van-e az angol kisbetűk halmazában). Ha igen: <code>SZAML <- SZAML + 1</code>.',
@@ -158,7 +158,7 @@ window.ELI5 = [
   ],
   example: 'Példa egy szóra: „aÁ3bz!” → a (igen), Á (nem, nagy és ékezetes), 3 (nem), b (igen), z (igen), ! (nem) → 3 kisbetű.',
   boxes: [['T', 'a táblázat'], ['SZO', 'az aktuális szó'], ['C', 'az aktuális betű (Karakter)'], ['SZAML', 'a sor számlálója'], ['MIN', 'a legkisebb számláló – eredmény'], ['K, L, P', 'sor, oszlop, betű ciklus']],
-  code: ['STR_MTX_GEN(T, SOROK, OSZLOPOK, SZHOSSZ, MAG)', 'for K <- 1, SOROK', '  SZAML <- 0', '  for L <- 1, OSZLOPOK', '    SZO <- T[K,L]', '    for P <- 1, LENGTH(SZO)', '      C <- SZO[P]', "      if C IN ['a'..'z']", '        SZAML <- SZAML + 1', '  if K = 1', '    MIN <- SZAML', '  else', '    if SZAML < MIN', '      MIN <- SZAML', 'Ki: MIN'],
+  code: ['STR_MTX_GEN(T, SOROK, OSZLOPOK, SZHOSSZ, TSEED)', 'for K <- 1, SOROK', '  SZAML <- 0', '  for L <- 1, OSZLOPOK', '    SZO <- T[K,L]', '    for P <- 1, LENGTH(SZO)', '      C <- SZO[P]', "      if C IN ['a'..'z']", '        SZAML <- SZAML + 1', '  if K = 1', '    MIN <- SZAML', '  else', '    if SZAML < MIN', '      MIN <- SZAML', 'Ki: MIN'],
   kid: ['Táblázat.', 'Minden sor.', 'Számláló nullázása.', 'Minden cella.', 'Kivesszük a szót.', 'Minden betű.', 'A betű.', 'Kisbetű?', 'Számoljuk.', 'Első sor?', 'Akkor ez az eddigi legkevesebb.', 'Különben…', '…kevesebb, mint eddig?', 'Megjegyezzük.', 'Kiírjuk.'],
 },
 {

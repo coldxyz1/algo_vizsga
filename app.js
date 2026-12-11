@@ -100,7 +100,7 @@ function runSteps(t) {
   const seg = !!t.seged;
   const vars = t.table.map(r => `<code>${esc(r[1])}</code>`).join(', ');
   return `<ol class="steps">
-    ${seg ? `<li><b>Projekt megnyitása:</b> PszKodIDE → <b>Fájl → Megnyitás</b> (Ctrl+O) → az Asztalra letöltött <b>Segedszubrutinok.txt</b>. Ez maga egy projekt: benne vannak a konstansok, a típusok és a generáló szubrutinok (külön lapokon). Utána egyszer nyomj <b>Ctrl+F9</b>-et (szintaktikai ellenőrzés), hogy a NUM_VEKTOR, STR_MTX… típusok megjelenjenek a listákban.</li>`
+    ${seg ? `<li><b>Projekt megnyitása:</b> PszKodIDE → <b>Fájl → Megnyitás</b> (Ctrl+O) → az Asztalra letöltött <b>Segedszubrutinok.txt</b>. Ez maga egy projekt: benne vannak a konstansok, a típusok és a generáló szubrutinok (külön lapokon). Utána egyszer nyomj <b>Ctrl+F9</b>-et (szintaktikai ellenőrzés), hogy a NUM_VEKTOR, STR_MTX… típusok megjelenjenek a listákban. Részletesen: <a href="#import">Segédlet betöltése</a>.</li>`
           : `<li><b>Új projekt:</b> PszKodIDE → <b>Fájl → Új projekt</b> (Ctrl+N). Ehhez a feladathoz nem kell a segédlet.</li>`}
     <li><b>Konstansok fül:</b> ${seg ? 'a meglévő sorok <b>alá</b>, új sorba' : 'soronként'} írd be: ${t.consts.split('\n').map(l => `<code>${esc(l)}</code>`).join(' ')} – a sor elején, behúzás nélkül, név és érték között szóköz.</li>
     <li><b>Változók fül:</b> a táblázat utolsó (üres) során nyomj <b>Entert</b> (vagy dupla katt). A megjelenő ablakban: Funkció (szöveg), Azonosító, Típus (legördülő lista), Jelleg (pl. <code>M</code> vagy <code>M,O</code>), majd OK. Változónként egyszer: ${vars}.</li>
@@ -135,7 +135,7 @@ function taskCard(t, opts = {}) {
       ${codeBlock(t.consts, 'Konstansok fül')}${dsTable(t.table)}
       <div class="why"><div class="why-h">Miért pont így? – soronként</div>${t.table.map(r => `<div class="why-r"><code>${esc(r[1])}</code><span>${window.EXPLAIN.rowWhy(r)}</span></div>`).join('')}</div></div></details>
     <details><summary>${I.code}Algoritmus (pszeudokód)</summary><div class="body">${codeBlock(t.code, 'Főprogram')}</div></details>
-    <details><summary>${I.play}Így futtasd a PszKodIDE-ben</summary><div class="body">${runSteps(t)}</div></details>
+    <details><summary>${I.play}Így futtasd a PszKodIDE-ben</summary><div class="body">${runSteps(t)}<div class="row"><button data-a="walk">${I.steps} Teljes végigvezetés ehhez a feladathoz</button></div></div></details>
     <details><summary>${I.lines}Az algoritmus soronként elmagyarázva</summary><div class="body">${linesView(t.code)}</div></details>
     ${t.data ? `<details><summary>${I.data}Generált adatok megtekintése</summary><div class="body">${dataView(t.data)}</div></details>` : ''}`;
   const inp = $(`#${id}i`, card), fb = $(`#${id}f`, card), done = okHook(card, opts);
@@ -151,6 +151,7 @@ function taskCard(t, opts = {}) {
     if (a === 'show') { fb.className = 'fb ok'; fb.innerHTML = `Helyes eredmény: <span class="answer">${esc(t.answer)}</span>`; }
     if (a === 'next') { const nx = steps.find(s => s.classList.contains('hidden')); if (nx) nx.classList.remove('hidden'); e.target.closest('details').open = true; }
     if (a === 'all') steps.forEach(s => s.classList.remove('hidden'));
+    if (a === 'walk') { if (opts.examId) location.hash = '#lepesek/' + opts.examId; else { window.__walkTask = t; location.hash = '#lepesek/custom'; } }
   });
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') card.querySelector('[data-a=check]').click(); });
   card.task = t; card.check = () => A.checkAnswer(t, inp.value);
@@ -502,7 +503,9 @@ PAGES.home = () => {
       <div class="stat"><b>${done}/${A.EXAM.length}</b><span>a te haladásod</span></div>
     </div>
   </section>
+  <a class="feature" href="#lepesek"><span class="ic">${I.steps}</span><div><b>Fogalmad sincs, hogyan kezdj hozzá? Teljes végigvezetés, kattintásról kattintásra.</b><span>Egy feladat minden apró lépése a PszKodIDE-ben: a segédlet megnyitása, mit hova írsz, a szubrutin meghívása, futtatás és beadás – a program ablakának rajzával.</span></div>${I.arrow}</a>
   <a class="feature" href="#dedos"><span class="ic">${I.bulb}</span><div><b>Semmit nem értesz? Kezdd a „Mintha dedós lennék” résszel.</b><span>Minden feladat hétköznapi hasonlattal, apró lépésekben, a kód minden sora emberi nyelven.</span></div>${I.arrow}</a>
+  <a class="feature" href="#import"><span class="ic">${I.download}</span><div><b>Nem tudod, hogyan kell betölteni a segédlet szubrutinjait? Itt lépésről lépésre.</b><span>Megnyitás vagy kézi betöltés, mit hova kell másolni, a STR_GEN függőség, a szubrutinok helyes hívása, és hogyan ellenőrizd a generált adatokat.</span></div>${I.arrow}</a>
   <a class="feature" href="#pszkod"><span class="ic">${I.play}</span><div><b>Nem fut le a PszKodIDE-ben? Itt a megoldás.</b><span>Hova mit kell írni, foglalt nevek a segédletben, teljes kiértékelés, behúzás, gyorsbillentyűk, beadás vágólappal.</span></div>${I.arrow}</a>
   <a class="feature" href="#iras"><span class="ic">${I.pen}</span><div><b>Nem megy a táblázat és a kód írása? Kezdd itt.</b><span>Az alapoktól: mi kerül a táblázatba, melyik típus és jelleg, hogyan épül fel az algoritmus, hogyan fut egy ciklus – nyomkövetéssel és közös példával.</span></div>${I.arrow}</a>
   <div class="toc">
@@ -741,19 +744,19 @@ function probaInit() {
    ÚTMUTATÓ: hogyan írd meg az adatszerkezeti táblázatot és az algoritmust
    ===================================================================== */
 const BUILD_STAGES = [
-  { t: 'Kiindulás: a feladat szövegéből kigyűjtjük a számokat', d: 'A szövegben szereplő konkrét értékeket konstansként vesszük fel, beszédes névvel. Így az algoritmusban nevek szerepelnek, nem „varázsszámok”. Fontos: a TOL, IG, SEED, N nevek a Segedszubrutinok.txt-ben már foglaltak, ezért saját neveket adunk (DARAB, ALSO, FELSO, MAG).',
+  { t: 'Kiindulás: a feladat szövegéből kigyűjtjük a számokat', d: 'A szövegben szereplő konkrét értékeket konstansként vesszük fel, beszédes névvel. Így az algoritmusban nevek szerepelnek, nem „varázsszámok”. Fontos: a TOL, IG, SEED, N nevek a Segedszubrutinok.txt-ben már foglaltak, ezért saját neveket adunk (DARAB, ALSO, FELSO, TSEED).',
     consts: 'DARAB 80\nALSO 0\nFELSO 5000\nMAG 2\nHATAR 1000', code: '', table: [] },
   { t: '1. Adatok előállítása a segédlettel', d: 'Az első sor mindig a generálás. Megnézzük a Segedszubrutinok.txt-ben a NUM_VEKT_GEN fejlécét: (A, N, TOL, IG, SEED) – pontosan ebben a sorrendben adjuk át a <i>saját</i> neveinket: tömb, darab, alsó, felső határ, Seed. A tömbünket T-nek hívjuk (az A foglalt a segédletben); azonnal bekerül a táblázatba, típusa a segédlet NUM_VEKTOR típusa.',
-    code: 'NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, MAG)', table: [['A generált számok', 'T', 'NUM_VEKTOR', 'M']], hl: [0] },
+    code: 'NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, TSEED)', table: [['A generált számok', 'T', 'NUM_VEKTOR', 'M']], hl: [0] },
   { t: '2. Kezdőértékek', d: 'Átlaghoz két dolgot kell gyűjteni: az összeget (OSSZ) és a darabszámot (SZAML – a SZAML név foglalt a segédletben). Mindkettőt a ciklus ELŐTT nullázzuk. Minden új változó → új sor a táblázatban.',
-    code: 'NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, MAG)\nOSSZ <- 0\nDB <- 0', table: [['A generált számok', 'T', 'NUM_VEKTOR', 'M'], ['A feltételnek megfelelő elemek összege', 'OSSZ', 'Egész', 'M'], ['A feltételnek megfelelő elemek száma', 'SZAML', 'Egész', 'M']], hl: [1, 2] },
+    code: 'NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, TSEED)\nOSSZ <- 0\nSZAML <- 0', table: [['A generált számok', 'T', 'NUM_VEKTOR', 'M'], ['A feltételnek megfelelő elemek összege', 'OSSZ', 'Egész', 'M'], ['A feltételnek megfelelő elemek száma', 'SZAML', 'Egész', 'M']], hl: [1, 2] },
   { t: '3. Ciklus az összes elemen', d: 'A for ciklussal K végigmegy 1-től DARAB-ig. A ciklus „magja” (amit minden elemre el kell végezni) két szóközzel beljebb kerül. A K ciklusváltozó is bekerül a táblázatba (az I foglalt a segédletben).',
-    code: 'NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, MAG)\nOSSZ <- 0\nDB <- 0\nfor K <- 1, DARAB', table: [['A generált számok', 'T', 'NUM_VEKTOR', 'M'], ['Ciklusváltozó', 'K', 'Egész', 'M'], ['A feltételnek megfelelő elemek összege', 'OSSZ', 'Egész', 'M'], ['A feltételnek megfelelő elemek száma', 'SZAML', 'Egész', 'M']], hl: [3] },
+    code: 'NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, TSEED)\nOSSZ <- 0\nSZAML <- 0\nfor K <- 1, DARAB', table: [['A generált számok', 'T', 'NUM_VEKTOR', 'M'], ['Ciklusváltozó', 'K', 'Egész', 'M'], ['A feltételnek megfelelő elemek összege', 'OSSZ', 'Egész', 'M'], ['A feltételnek megfelelő elemek száma', 'SZAML', 'Egész', 'M']], hl: [3] },
   { t: '4. Feltétel és feldolgozás a ciklus belsejében', d: 'Csak az 1000-nél nagyobb elemek számítanak, ezért egy if szűr. Az if belsejében (még egy szinttel beljebb) gyűjtünk: összeghez hozzáadjuk az elemet, a darabszámot növeljük.',
-    code: 'NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, MAG)\nOSSZ <- 0\nDB <- 0\nfor K <- 1, DARAB\n  if T[K] > HATAR\n    OSSZ <- OSSZ + T[K]\n    SZAML <- SZAML + 1', table: null, hl: [4, 5, 6] },
+    code: 'NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, TSEED)\nOSSZ <- 0\nSZAML <- 0\nfor K <- 1, DARAB\n  if T[K] > HATAR\n    OSSZ <- OSSZ + T[K]\n    SZAML <- SZAML + 1', table: null, hl: [4, 5, 6] },
   { t: '5. Eredmény kiszámítása és kiírása', d: 'A ciklus UTÁN (behúzás nélkül!) számolunk átlagot. Az osztás eredménye valós, ezért ATLAG Valós típusú, és mivel ezt írjuk ki, a jellege M,O. A SZAML > 0 vizsgálat a nullával osztás ellen véd, a VSTR(ATLAG, 1) egy tizedesre kerekítve írja ki.',
-    code: 'NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, MAG)\nOSSZ <- 0\nDB <- 0\nfor K <- 1, DARAB\n  if T[K] > HATAR\n    OSSZ <- OSSZ + T[K]\n    SZAML <- SZAML + 1\nif SZAML > 0\n  ATLAG <- OSSZ / SZAML\n  Ki: VSTR(ATLAG, 1)\nelse\n  Ki: "Nincs ilyen elem!"', table: [['A generált számok', 'T', 'NUM_VEKTOR', 'M'], ['Ciklusváltozó', 'K', 'Egész', 'M'], ['A feltételnek megfelelő elemek összege', 'OSSZ', 'Egész', 'M'], ['A feltételnek megfelelő elemek száma', 'SZAML', 'Egész', 'M'], ['Az átlag', 'ATLAG', 'Valós', 'M,O']], hl: [7, 8, 9, 10, 11] },
-  { t: 'Kész! Ellenőrzés', d: 'Végigmegyünk az algoritmuson: minden azonosító szerepel a táblázatban vagy konstans? T, K, OSSZ, SZAML, ATLAG – mind ott van; DARAB, ALSO, FELSO, MAG, HATAR konstansok. A PszKodIDE-ben lefuttatva 2903.6 jelenik meg → beadandó: 2903,6.', code: null, table: null, hl: [] },
+    code: 'NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, TSEED)\nOSSZ <- 0\nSZAML <- 0\nfor K <- 1, DARAB\n  if T[K] > HATAR\n    OSSZ <- OSSZ + T[K]\n    SZAML <- SZAML + 1\nif SZAML > 0\n  ATLAG <- OSSZ / SZAML\n  Ki: VSTR(ATLAG, 1)\nelse\n  Ki: "Nincs ilyen elem!"', table: [['A generált számok', 'T', 'NUM_VEKTOR', 'M'], ['Ciklusváltozó', 'K', 'Egész', 'M'], ['A feltételnek megfelelő elemek összege', 'OSSZ', 'Egész', 'M'], ['A feltételnek megfelelő elemek száma', 'SZAML', 'Egész', 'M'], ['Az átlag', 'ATLAG', 'Valós', 'M,O']], hl: [7, 8, 9, 10, 11] },
+  { t: 'Kész! Ellenőrzés', d: 'Végigmegyünk az algoritmuson: minden azonosító szerepel a táblázatban vagy konstans? T, K, OSSZ, SZAML, ATLAG – mind ott van; DARAB, ALSO, FELSO, TSEED, HATAR konstansok. A PszKodIDE-ben lefuttatva 2903.6 jelenik meg → beadandó: 2903,6.', code: null, table: null, hl: [] },
 ];
 function buildStageView(k) {
   let code = '', table = [], consts = BUILD_STAGES[0].consts;
@@ -866,10 +869,10 @@ PAGES.iras = () => `
     ${codeBlock('SZ <- I\nJO <- igaz\nwhile (SZ > 0) AND JO\n  if (SZ MOD 10) MOD 2 = 0\n    JO <- hamis\n  else\n    SZ <- SZ DIV 10')}
     <div id="trOut"></div></div>
   <div class="card"><b>Feltételes összegzés és megszámlálás (2. feladat)</b>
-    <div class="row">NUM_VEKT_GEN(T, 8, 0, 100, MAG) – MAG: <input type="number" id="tvS" value="3" style="width:80px"> HATAR: <input type="number" id="tvH" value="50" style="width:80px"></div>
+    <div class="row">NUM_VEKT_GEN(T, 8, 0, 100, TSEED) – TSEED: <input type="number" id="tvS" value="3" style="width:80px"> HATAR: <input type="number" id="tvH" value="50" style="width:80px"></div>
     <div id="tvOut"></div></div>
   <div class="card"><b>Buborékrendezés lépésenként (3. feladat)</b>
-    <div class="row">NUM_VEKT_GEN(T, 6, 1, 99, MAG) – MAG: <input type="number" id="tbS" value="5" style="width:80px"><button class="ghost" id="tbPrev">${I.prev} Vissza</button><button id="tbNext">Következő összehasonlítás ${I.next}</button></div>
+    <div class="row">NUM_VEKT_GEN(T, 6, 1, 99, TSEED) – TSEED: <input type="number" id="tbS" value="5" style="width:80px"><button class="ghost" id="tbPrev">${I.prev} Vissza</button><button id="tbNext">Következő összehasonlítás ${I.next}</button></div>
     <div id="tbOut"></div></div></section>
 
   <section id="s-pelda"><div class="section-title"><h3>6. Közös példa – építsük fel együtt</h3></div>
@@ -880,7 +883,7 @@ PAGES.iras = () => `
   <section id="s-sablon"><div class="section-title"><h3>7. Sablonok – ezeket kell „kitölteni”</h3></div>
   <div class="grid2">
     <div><div class="mini-h">1. típus – megszámlálás intervallumon</div>${codeBlock('DB <- 0\nfor I <- TOL, IG\n  if <FELTÉTEL I-re>\n    DB <- DB + 1\nKi: DB')}</div>
-    <div><div class="mini-h">2. típus – generálás + feltételes átlag</div>${codeBlock('NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, MAG)\nOSSZ <- 0\nSZAML <- 0\nfor K <- 1, DARAB\n  if <FELTÉTEL T[K]-ra>\n    OSSZ <- OSSZ + T[K]\n    SZAML <- SZAML + 1\nATLAG <- OSSZ / SZAML\nKi: VSTR(ATLAG, 1)')}</div>
+    <div><div class="mini-h">2. típus – generálás + feltételes átlag</div>${codeBlock('NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, TSEED)\nOSSZ <- 0\nSZAML <- 0\nfor K <- 1, DARAB\n  if <FELTÉTEL T[K]-ra>\n    OSSZ <- OSSZ + T[K]\n    SZAML <- SZAML + 1\nATLAG <- OSSZ / SZAML\nKi: VSTR(ATLAG, 1)')}</div>
     <div><div class="mini-h">3. típus – két vektor párhuzamosan</div>${codeBlock('NUM_VEKT_GEN(X, DARAB, XALSO, XFELSO, XMAG)\nNUM_VEKT_GEN(Y, DARAB, YALSO, YFELSO, YMAG)\nOSSZ <- 0\nfor K <- 1, DARAB\n  ERT <- <KÉPLET X[K]-val és Y[K]-val>\n  OSSZ <- OSSZ + ERT\nATLAG <- OSSZ / DARAB\nKi: VSTR(ATLAG, 1)')}</div>
     <div><div class="mini-h">3. típus – rendezés (buborék)</div>${codeBlock('for K <- 1, DARAB-1\n  for L <- DARAB, K+1, -1\n    if <L. elem előrébb való, mint az L-1.>\n      CS <- T[L]\n      T[L] <- T[L-1]\n      T[L-1] <- CS')}</div>
   </div></section>
@@ -892,8 +895,8 @@ PAGES.iras = () => `
       ['A nullázás a ciklusba kerül', 'for I <- 1, N\n  DB <- 0\n  if A[I] > 10\n    DB <- DB + 1', 'DB <- 0\nfor I <- 1, N\n  if A[I] > 10\n    DB <- DB + 1'],
       ['A ciklusváltozót bontjuk szét', 'for I <- TOL, IG\n  while I > 0\n    I <- I DIV 10', 'for I <- TOL, IG\n  SZ <- I\n  while SZ > 0\n    SZ <- SZ DIV 10'],
       ['Csere segédváltozó nélkül', 'A[J] <- A[J-1]\nA[J-1] <- A[J]', 'CS <- A[J]\nA[J] <- A[J-1]\nA[J-1] <- CS'],
-      ['Rossz paramétersorrend', 'NUM_VEKT_GEN(T, MAG, DARAB, ALSO, FELSO)', 'NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, MAG)'],
-      ['Foglalt név a segédletből (2–3. feladat)', 'NUM_VEKT_GEN(A, N, TOL, IG, SEED)\nfor I <- 1, N\n  DB <- DB + 1', 'NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, MAG)\nfor K <- 1, DARAB\n  SZAML <- SZAML + 1'],
+      ['Rossz paramétersorrend', 'NUM_VEKT_GEN(T, TSEED, DARAB, ALSO, FELSO)', 'NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, TSEED)'],
+      ['Foglalt név a segédletből (2–3. feladat)', 'NUM_VEKT_GEN(A, N, TOL, IG, SEED)\nfor I <- 1, N\n  DB <- DB + 1', 'NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, TSEED)\nfor K <- 1, DARAB\n  SZAML <- SZAML + 1'],
       ['OR/AND-del védett összehasonlítás (teljes kiértékelés!)', 'if (K = 1) OR (SZAML < MIN)\n  MIN <- SZAML', 'if K = 1\n  MIN <- SZAML\nelse\n  if SZAML < MIN\n    MIN <- SZAML'],
       ['Zárójel nélküli összetett feltétel', 'if I MOD 3 = 0 AND I MOD 7 <> 0', 'if (I MOD 3 = 0) AND (I MOD 7 <> 0)'],
     ].map(([t, bad, good]) => `<div class="err"><b>${t}</b><div class="grid2"><div><div class="mini-h bad">${I.cross} Hibás</div>${codeBlock(bad)}</div><div><div class="mini-h ok">${I.check} Helyes</div>${codeBlock(good)}</div></div></div>`).join('')}
@@ -1059,9 +1062,9 @@ PAGES.pszkod = () => `<span class="eyebrow">A program, amiben a vizsgán dolgozo
     <tr><td>I, J</td><td><code>K</code>, <code>L</code>, <code>P</code></td><td>ciklusváltozók</td></tr>
     <tr><td>DB</td><td><code>SZAML</code></td><td>számláló</td></tr>
     <tr><td>N, M</td><td><code>DARAB</code>, <code>SOROK</code>, <code>OSZLOPOK</code></td><td>méretek (konstansként)</td></tr>
-    <tr><td>TOL, IG, SEED</td><td><code>ALSO</code>, <code>FELSO</code>, <code>MAG</code></td><td>generálási határok, Seed (konstansként)</td></tr>
+    <tr><td>TOL, IG, SEED</td><td><code>ALSO</code>, <code>FELSO</code>, <code>TSEED</code></td><td>generálási határok, Seed (konstansként)</td></tr>
     <tr><td>HOSSZ, ST</td><td><code>SZHOSSZ</code>, <code>SZO</code></td><td>sztringhossz, aktuális sztring</td></tr></table></div>
-  <div class="callout"><span class="ci">${I.alert}</span><div>A szubrutin hívásában a <b>sorrend</b> számít, nem a név: <code>NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, MAG)</code> ugyanazt csinálja, mint a fejlécben lévő <code>NUM_VEKT_GEN(A,N,TOL,IG,SEED)</code>. A konstansok helyett számot is írhatsz: <code>NUM_VEKT_GEN(T, 80, 0, 5000, 2)</code>.</div></div></section>
+  <div class="callout"><span class="ci">${I.alert}</span><div>A szubrutin hívásában a <b>sorrend</b> számít, nem a név: <code>NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, TSEED)</code> ugyanazt csinálja, mint a fejlécben lévő <code>NUM_VEKT_GEN(A,N,TOL,IG,SEED)</code>. A konstansok helyett számot is írhatsz: <code>NUM_VEKT_GEN(T, 80, 0, 5000, 2)</code>.</div></div></section>
 
   <section id="s-kiert"><div class="section-title"><h3>6. Teljes kiértékelés: az AND/OR mindkét oldala kiszámolódik</h3></div>
   <p>A jegyzet szerint a logikai kifejezések rövidzárasak, de a <b>PszKodIDE mindig a teljes kifejezést kiértékeli</b>. Ha az egyik oldal egy még értéket nem kapott változóra vagy nem létező tömbelemre hivatkozik, <b>futási hibát</b> kapsz.</p>
@@ -1089,14 +1092,189 @@ PAGES.pszkod = () => `<span class="eyebrow">A program, amiben a vizsgán dolgozo
     <tr><td>Futási hiba: index</td><td>Tömbön kívüli index (0 vagy túl nagy)</td><td>Ciklushatárok ellenőrzése (1..DARAB)</td></tr>
     <tr><td>Típus a listában nem látszik</td><td>Még nem volt szintaktikai ellenőrzés</td><td>Ctrl+F9, utána nyisd meg újra a változó ablakát</td></tr>
     <tr><td>Nem lehet szerkeszteni</td><td>Hibakiemelések vannak, vagy fut a program</td><td>Ctrl+F10 (kiemelések törlése) / Ctrl+F2 (leállítás)</td></tr>
-    <tr><td>Más eredmény jön ki</td><td>Rossz Seed, rossz paramétersorrend, vagy a két generálás fordított sorrendben</td><td>Hasonlítsd össze a Generátor-labor adataival</td></tr></table></div></section>`;
+    <tr><td>Más eredmény jön ki</td><td>Rossz Seed, rossz paramétersorrend, rossz intervallum, vagy rossz tömbbe generáltál</td><td>Írasd ki a generált adatokat (pl. <code>NUM_VEKT_KI(T, DARAB)</code>), és hasonlítsd össze a Generátor-labor adataival</td></tr></table></div></section>`;
 function pszkodInit(sub) { if (sub) { const el = document.getElementById('s-' + sub); if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); } }
+
+/* ---------- A segédlet betöltése ---------- */
+function parseSeged(txt) {
+  const L = txt.replace(/\r/g, '').split('\n');
+  const iT = L.findIndex(l => /^Típus\s*$/.test(l)), iF = L.findIndex(l => l.startsWith('Funkció'));
+  const trimEnd = arr => { while (arr.length && !arr[arr.length - 1].trim()) arr.pop(); while (arr.length && !arr[0].trim()) arr.shift(); return arr; };
+  const consts = trimEnd(L.slice(1, iT)).join('\n'), types = trimEnd(L.slice(iT + 1, iF)).join('\n');
+  const starts = []; L.forEach((l, i) => { if (l.startsWith('Funkció')) starts.push(i); });
+  const subs = [];
+  starts.forEach((st, k) => {
+    const end = k + 1 < starts.length ? starts[k + 1] : L.length;
+    let i = st + 2; const rows = [];
+    while (i < end && L[i].trim()) { rows.push(L[i]); i++; }
+    const rest = trimEnd(L.slice(i, end));
+    const hi = rest.findIndex(l => /^[A-Z_][A-Z0-9_]*\(.*\)\s*$/.test(l));
+    if (hi < 0) return; /* a főprogram (üres) táblázata */
+    const name = rest[hi].split('(')[0];
+    const table = [L[st], L[st + 1], ...rows].join('\n');
+    const code = rest.join('\n');
+    const calls = ['STR_GEN'].filter(n => n !== name && new RegExp('\\b' + n + '\\(').test(rest.slice(hi + 1).join('\n')));
+    subs.push({ name, header: rest[hi], table, code, calls, rows });
+  });
+  return { consts, types, subs };
+}
+const GEN_INFO = {
+  NUM_VEKT_GEN: { what: 'egész számokból álló vektor', type: 'NUM_VEKTOR', params: [['A', 'a te tömböd (ide kerülnek a számok)', 'O', 'NUM_VEKTOR típusú változó'], ['N', 'hány számot generáljon (max. 100)', 'I', 'szám vagy konstans'], ['TOL', 'a legkisebb lehetséges szám', 'I', 'szám vagy konstans'], ['IG', 'a legnagyobb lehetséges szám', 'I', 'szám vagy konstans'], ['SEED', 'a Seed érték', 'I', 'szám vagy konstans']], ex: 'NUM_VEKT_GEN(T, 80, 0, 5000, 2)' },
+  NUM_MTX_GEN: { what: 'egész számokból álló mátrix', type: 'NUM_MTX', params: [['A', 'a te mátrixod', 'O', 'NUM_MTX típusú változó'], ['N', 'sorok száma (max. 10)', 'I', 'szám vagy konstans'], ['M', 'oszlopok száma (max. 10)', 'I', 'szám vagy konstans'], ['TOL', 'a legkisebb szám', 'I', 'szám vagy konstans'], ['IG', 'a legnagyobb szám', 'I', 'szám vagy konstans'], ['SEED', 'a Seed érték', 'I', 'szám vagy konstans']], ex: 'NUM_MTX_GEN(T, 5, 4, 1, 100, 3)' },
+  STR_VEKT_GEN: { what: 'sztringekből álló vektor', type: 'STR_VEKTOR', params: [['A', 'a te tömböd', 'O', 'STR_VEKTOR típusú változó'], ['N', 'hány sztringet (max. 100)', 'I', 'szám vagy konstans'], ['HOSSZ', 'egy sztring hossza (max. 50)', 'I', 'szám vagy konstans'], ['SEED', 'a Seed érték', 'I', 'szám vagy konstans']], ex: 'STR_VEKT_GEN(NEPTUN, 100, 6, 1)' },
+  STR_MTX_GEN: { what: 'sztringekből álló mátrix', type: 'STR_MTX', params: [['A', 'a te mátrixod', 'O', 'STR_MTX típusú változó'], ['N', 'sorok száma (max. 10)', 'I', 'szám vagy konstans'], ['M', 'oszlopok száma (max. 10)', 'I', 'szám vagy konstans'], ['HOSSZ', 'egy sztring hossza (max. 50)', 'I', 'szám vagy konstans'], ['SEED', 'a Seed érték', 'I', 'szám vagy konstans']], ex: 'STR_MTX_GEN(T, 10, 5, 25, 1)' },
+};
+
+PAGES.import = () => {
+  const P = parseSeged(window.SEGED_TXT);
+  const gens = P.subs.filter(s => s.name !== 'STR_GEN');
+  return `<span class="eyebrow">A legfontosabb technikai lépés</span><h2>A segédlet betöltése a PszKodIDE-be</h2>
+  <p class="lead">A generáló szubrutinok (NUM_VEKT_GEN, STR_MTX_GEN…) a Segedszubrutinok.txt-ben vannak. Ahhoz, hogy a főprogramod meg tudja hívni őket, a projektedben benne kell lenniük – a konstansaikkal és a típusaikkal együtt. Itt mindent lépésről lépésre végigveszünk.</p>
+  <div class="subnav"><a href="#import/mi">Mi van a fájlban?</a><a href="#import/a">A) Megnyitás</a><a href="#import/b">B) Kézi betöltés</a><a href="#import/hivas">Helyes hívás</a><a href="#import/ellenor">Ellenőrzés</a><a href="#import/hibak">Hibák</a></div>
+
+  <section id="s-mi"><div class="section-title"><h3>1. Mi van a Segedszubrutinok.txt-ben?</h3></div>
+  <p>A fájl egy <b>kész PszKodIDE-projekt</b>, ugyanabban a formában, ahogy a PszKodIDE menti a projekteket. Sorrendben:</p>
+  <div class="tablewrap"><table class="ds prose"><tr><th>Rész</th><th>Mi van benne</th><th>Hova kerül a PszKodIDE-ben</th></tr>
+    <tr><td><b>Konstans</b></td><td>Méretkorlátok (NMAX_NUM_1D 100, NMAX_STR_2D 10, HOSSZMAX 50…) és a karakterkészletek (KISBETUK, NAGYBETUK, SZAMJEGYEK, EGYEB, KARAKTEREK)</td><td>Konstansok fül</td></tr>
+    <tr><td><b>Típus</b></td><td>NUM_ELEM, NUM_VEKTOR, NUM_MTX, STR_ELEM, STR_VEKTOR, STR_MTX</td><td>Típusok fül</td></tr>
+    <tr><td><b>Üres főprogram</b></td><td>Egy üres adatszerkezeti táblázat és üres algoritmus</td><td>Változók fül + Főprogram lap – <b>ide írsz te</b></td></tr>
+    <tr><td><b>${P.subs.length} szubrutin</b></td><td>${P.subs.map(s => s.name).join(', ')} – mindegyiknek saját táblázata és algoritmusa van</td><td>Mindegyik saját lapon (a Változók és az algoritmus mellett)</td></tr></table></div>
+  <div class="callout blue"><span class="ci">${I.bulb}</span><div>A <b>RANDOMSEED</b> és a <b>RANDOM</b> a PszKodIDE beépített (standard) eljárása/függvénye – ezeket nem kell betölteni. A <b>STR_VEKT_GEN</b> és a <b>STR_MTX_GEN</b> viszont a <b>STR_GEN</b> függvényt hívja, ezért ahhoz az is kell.</div></div></section>
+
+  <section id="s-a"><div class="section-title"><h3>2. A) módszer – a fájl megnyitása (ajánlott, a vizsgán ezt csináld)</h3></div>
+  <ol class="steps">
+    <li><b>Letöltés:</b> a vizsgafeladatlapon kattints a <b>Segedszubrutinok.txt</b> linkre, és mentsd az <b>Asztalra</b> (ahogy a feladatlap kéri). Ne nyisd meg és ne mentsd el Jegyzettömbbel – a PszKodIDE csak ANSI (Windows-1250) kódolású fájlt tud olvasni.</li>
+    <li><b>Megnyitás:</b> PszKodIDE → <b>Fájl → Megnyitás</b> (Ctrl+O) → Asztal → Segedszubrutinok.txt. Ha a program kérdezi, nem kell menteni az előző (üres) projektet.</li>
+    <li><b>Ellenőrizd, hogy minden betöltődött:</b>
+      <ul class="plain"><li><b>Konstansok</b> fül: az első sor <code>NMAX_NUM_1D 100</code> körüli megjegyzésekkel.</li>
+      <li><b>Típusok</b> fül: <code>NUM_ELEM Egész</code>, <code>NUM_VEKTOR Egydimenziós…</code></li>
+      <li><b>Változók</b> fül: a főprogram táblázata <b>üres</b>.</li>
+      <li>Az algoritmus részen a <b>Főprogram</b> lap üres, mellette lapok: ${P.subs.map(s => `<code>${s.name}</code>`).join(' ')}.</li></ul></li>
+    <li><b>Azonnal nyomj Ctrl+F9-et</b> (szintaktikai ellenőrzés), még mielőtt bármit írnál. A betöltött segédletnek hiba nélkül át kell mennie. Ezzel két dolgot nyersz: (1) tudod, hogy a fájl jó, tehát ha később hiba lesz, az a te részedben van; (2) a segédlet típusai (NUM_VEKTOR, STR_MTX, STR_ELEM…) <b>csak ezután</b> jelennek meg a Változók ablak Típus-listájában.</li>
+    <li><b>Mentsd el más néven</b> (Fájl → Mentés másként), pl. <code>feladat2.txt</code> – így az eredeti segédlet érintetlen marad a következő feladathoz.</li>
+    <li><b>Most jöhet a saját részed:</b> Konstansok fül alja (saját konstansok), Változók fül (saját változók), Főprogram lap (algoritmus). A szubrutinok lapjaihoz <b>ne nyúlj</b>.</li>
+    <li><b>A következő feladathoz</b> nyisd meg újra az eredeti Segedszubrutinok.txt-t – így a két feladat változói nem keverednek.</li>
+  </ol></section>
+
+  <section id="s-b"><div class="section-title"><h3>3. B) módszer – kézi betöltés egy meglévő projektbe</h3></div>
+  <p>Akkor kell, ha már elkezdtél egy új projektet (Ctrl+N), és utólag derül ki, hogy kell egy generátor. Válaszd ki, mire van szükséged – az oldal összeállítja pontosan azt, amit be kell másolnod (a függőségekkel együtt):</p>
+  <div class="row picks">${gens.map(s => `<label class="chk"><input type="checkbox" value="${s.name}" ${s.name === 'NUM_VEKT_GEN' ? 'checked' : ''}> ${s.name}</label>`).join('')}</div>
+  <div id="impOut"></div></section>
+
+  <section id="s-hivas"><div class="section-title"><h3>4. A szubrutin helyes meghívása</h3></div>
+  <ol class="steps">
+    <li><b>Külön sorban, utasításként</b> hívod a Főprogramban (nem Ki:-ben, nem értékadásban), általában a legelső sorban, a ciklusok előtt.</li>
+    <li><b>A paraméterek sorrendje kötött</b>, a nevük nem számít: a fejléc <code>NUM_VEKT_GEN(A,N,TOL,IG,SEED)</code> azt jelenti, hogy 1. a tömb, 2. a darab, 3. az alsó határ, 4. a felső határ, 5. a Seed. Te a saját neveiddel (vagy számokkal) hívod.</li>
+    <li><b>Az első paraméter a kimenet (O)</b>: ide kerül az eredmény, ezért ez csak egy <b>változó</b> lehet, a megfelelő típussal (Változók fülön felvéve). A többi bemenet (I): lehet szám, konstans vagy kifejezés.</li>
+    <li><b>Méretkorlátok:</b> vektor max. 100 elem, mátrix max. 10×10, sztring max. 50 karakter (a segédlet konstansai szerint). Nagyobb méret futási hibát ad.</li>
+    <li><b>Ne nevezd el a saját változóidat</b> a szubrutinok paramétereinek nevére (A, N, M, TOL, IG, SEED, HOSSZ) vagy belső változóira (DB, I, J, ST, SZ) – lásd <a href="#pszkod/nevek">Foglalt nevek</a>.</li>
+  </ol>
+  ${gens.filter(s => GEN_INFO[s.name]).map(s => { const g = GEN_INFO[s.name]; return `<div class="card"><div class="card-head"><span class="badge">${s.name}</span><h3>${g.what}</h3></div>
+    ${codeBlock(s.header, 'a fejléc a segédletben')}
+    <div class="tablewrap"><table class="ds prose"><tr><th>#</th><th>Paraméter</th><th>Jelentése</th><th>Jelleg</th><th>Mit adj át</th></tr>${g.params.map((q, i) => `<tr><td>${i + 1}.</td><td><code>${q[0]}</code></td><td>${q[1]}</td><td>${q[2]}</td><td>${q[3]}</td></tr>`).join('')}</table></div>
+    <div class="mini-h">Példahívás a Főprogramban</div>${codeBlock(g.ex)}<p class="hint">A változód (${g.ex.match(/\(([A-Z]+)/)[1]}) a Változók fülön: Típus = <b>${g.type}</b>, Jelleg = M.</p></div>`; }).join('')}</section>
+
+  <section id="s-ellenor"><div class="section-title"><h3>5. Ellenőrizd, hogy jó adatokat generáltál</h3></div>
+  <p>Mielőtt megírod a feldolgozást, nézd meg, hogy a generálás jó-e. Írj be ideiglenesen egy kiíró hívást a generálás után, futtasd (F9), és hasonlítsd össze az első néhány számot a <a href="#labor">Generátor-labor</a> eredményével:</p>
+  <div class="grid2"><div>${codeBlock('NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, TSEED)\n/* ideiglenes ellenőrzés: */\nNUM_VEKT_KI(T, DARAB)', 'vektor')}</div><div>${codeBlock('STR_MTX_GEN(T, SOROK, OSZLOPOK, SZHOSSZ, TSEED)\n/* ideiglenes ellenőrzés: */\nSTR_MTX_KI(T, SOROK, OSZLOPOK)', 'mátrix')}</div></div>
+  <p>Ha egyezik, töröld a kiíró sort (vagy tedd megjegyzésbe: kijelölés + Ctrl+R), és jöhet a feldolgozás. Alternatíva: <b>Ctrl+W</b> (megfigyelési ablak) – futás után a T tömb elemei ott is látszanak.</p></section>
+
+  <section id="s-hibak"><div class="section-title"><h3>6. Tipikus betöltési hibák</h3></div>
+  <div class="tablewrap"><table class="ds prose"><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr>
+    <tr><td>Megnyitáskor vagy Ctrl+F9-nél sok hiba a konstansoknál, furcsa karakterek (Ã©, Å‘)</td><td>A fájl UTF-8 kódolású lett (pl. böngészőből másolva vagy Jegyzettömbbel mentve)</td><td>Töltsd le újra a vizsgafeladatlapról, és ne nyisd meg más programmal</td></tr>
+    <tr><td>„Ismeretlen azonosító: NUM_VEKT_GEN”</td><td>A szubrutin nincs a projektben (új projektben dolgozol)</td><td>A) módszer: nyisd meg a segédletet; vagy B) módszer: töltsd be a szubrutint</td></tr>
+    <tr><td>„Ismeretlen azonosító: STR_GEN”</td><td>A STR_VEKT_GEN / STR_MTX_GEN betöltve, de a STR_GEN nem</td><td>Töltsd be a STR_GEN-t is (a fenti összeállító automatikusan hozzáveszi)</td></tr>
+    <tr><td>„Ismeretlen azonosító: NUM_VEKTOR” a Változók ablakban / nincs a listában</td><td>A Típusok hiányoznak, vagy még nem volt szintaktikai ellenőrzés</td><td>Típusok fülre a típusok, Konstansok fülre a konstansok (előbb!), majd Ctrl+F9</td></tr>
+    <tr><td>Hibás a szubrutin táblázata beillesztés után</td><td>Az oszlopok elcsúsztak (tabulátor, levágott sorvég), vagy hiányzik a fejléc / aláhúzás sor</td><td>A teljes blokkot másold a „Funkció” sortól az utolsó változóig, és a Változók fülön jobb klikk → „A vágólap tartalmának beillesztése”</td></tr>
+    <tr><td>Hiba a szubrutin lapján, pedig hozzá sem nyúltál</td><td>Névütközés: a főprogramban I, A, DB, SEED… nevű változót vettél fel</td><td>Nevezd át a saját változódat (K, T, SZAML, TSEED…)</td></tr>
+    <tr><td>Futási hiba a generálásnál</td><td>Túl nagy méret (pl. 150 elemű vektor, 25 hosszú helyett 60 karakteres sztring), vagy az első paraméter nem a megfelelő típusú tömb</td><td>Tartsd be a korlátokat; a tömb típusa egyezzen (NUM_VEKTOR / STR_MTX…)</td></tr>
+    <tr><td>Más számok jönnek ki, mint várnád</td><td>Rossz paramétersorrend vagy Seed, vagy a TOL/IG fel van cserélve</td><td>Írasd ki (NUM_VEKT_KI), hasonlítsd a Generátor-laborhoz</td></tr></table></div></section>`;
+};
+function importInit(sub) {
+  const P = parseSeged(window.SEGED_TXT);
+  const by = Object.fromEntries(P.subs.map(s => [s.name, s]));
+  const draw = () => {
+    const chosen = [...document.querySelectorAll('.picks input:checked')].map(i => i.value);
+    const need = new Set(chosen); chosen.forEach(n => (by[n].calls || []).forEach(c => need.add(c)));
+    const list = P.subs.filter(s => need.has(s.name));
+    if (!list.length) { $('#impOut').innerHTML = '<p class="hint">Jelölj ki legalább egy szubrutint.</p>'; return; }
+    $('#impOut').innerHTML = `<ol class="steps">
+      <li><b>Konstansok fül</b> – másold be a segédlet összes konstansát (a saját konstansaid elé vagy után, a sor elején kezdve). A típusok ezekre hivatkoznak, ezért kellenek.${codeBlock(P.consts, 'Konstansok fülre')}</li>
+      <li><b>Típusok fül</b> – másold be az összes típust.${codeBlock(P.types, 'Típusok fülre')}</li>
+      ${list.map(s => `<li><b>${s.name}</b>${chosen.includes(s.name) ? '' : ' <span class="badge gray">függőség – a kiválasztott szubrutin hívja</span>'}
+        <ol class="sub"><li><b>Projekt → Új szubrutin</b> → azonosító: <code>${s.name}</code> → OK. Megjelenik a szubrutin saját lapja a Változók és az algoritmus résznél.</li>
+        <li>A szubrutin <b>algoritmus</b> lapján töröld a fejsort, és illeszd be ezt (fejléccel együtt):${codeBlock(s.code, s.name + ' – algoritmus lap')}</li>
+        <li>Másold ki ezt a táblázatot (Másolás gomb), majd a szubrutin <b>Változók</b> lapján jobb klikk → <b>„A vágólap tartalmának beillesztése”</b>:${codeBlock(s.table, s.name + ' – Változók lap')}</li></ol></li>`).join('')}
+      <li><b>Ctrl+F9</b> – a szintaktikai ellenőrzésnek hiba nélkül kell lefutnia. Ha a táblázat-beillesztés nem sikerül, a változókat kézzel is felveheted (Enter az üres soron) a fenti táblázat alapján.</li></ol>`;
+  };
+  document.querySelectorAll('.picks input').forEach(i => i.onchange = draw); draw();
+  if (sub) { const el = document.getElementById('s-' + sub); if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }
+}
+
+/* ---------- Teljes végigvezetés ---------- */
+PAGES.lepesek = () => {
+  const opts = A.EXAM.filter(e => { const t = e.build(); return !!t.code; });
+  return `<span class="eyebrow">Kattintásról kattintásra</span><h2>Teljes végigvezetés a PszKodIDE-ben</h2>
+  <p class="lead">Egy feladat <b>minden</b> lépése: a program indításától a segédlet megnyitásán, a konstansok és változók felvételén, a kód soronkénti beírásán át a beadásig. Jobb oldalon a PszKodIDE ablakának rajza mutatja, mit kell látnod az adott lépés után.</p>
+  <div class="card concept"><div class="card-head"><span class="badge">Először értsd meg</span><h3>Mi az a szubrutin, és mit jelent „meghívni”?</h3></div>
+    <p>A <b>szubrutin</b> egy kész kis program, saját névvel – mint egy gép, aminek vannak bemenetei. A Segedszubrutinok.txt-ben ilyen gépek vannak: a <b>NUM_VEKT_GEN</b> például véletlen számokkal tölt fel egy tömböt.</p>
+    <p><b>Meghívni</b> = a te programodban (a Főprogramban) leírod a gép nevét, és zárójelben megadod neki a bemeneteit. Amikor a program ehhez a sorhoz ér, lefuttatja a gépet, aztán folytatja a következő sorral.</p>
+    <div class="callflow">
+      <div class="cf-box"><div class="cf-h">Főprogram (te írod)</div><pre>NUM_VEKT_GEN(T, 80, 0, 5000, 2)
+OSSZ &lt;- 0
+…</pre></div>
+      <div class="cf-arrow">${I.arrow}<span>a sorrend szerint<br>átadja az értékeket</span></div>
+      <div class="cf-box"><div class="cf-h">NUM_VEKT_GEN lap (a segédletből)</div><pre>NUM_VEKT_GEN(A, N, TOL, IG, SEED)
+  A = T     N = 80    TOL = 0
+  IG = 5000           SEED = 2
+→ feltölti a T tömböt 80 számmal</pre></div>
+    </div>
+    <ul class="plain"><li><b>Hova írod?</b> A Főprogram lapra, egy saját sorba.</li><li><b>Mikor?</b> Az elején – mielőtt a számokkal bármit csinálnál. Általában ez az első sor.</li><li><b>Hányszor?</b> Egyszer adatsoronként (két adatsorhoz – pl. sugarak és szögek – két hívás).</li><li><b>Mit kell előtte csinálni?</b> Megnyitni a Segedszubrutinok.txt-t (hogy a gép benne legyen a projektben), és felvenni a Változók fülön a tömböt, amibe a gép ír (pl. T, típusa NUM_VEKTOR).</li></ul></div>
+  <div class="row"><label><b>Feladat:</b> <select id="wkSel">${opts.map(e => { const t = e.build(); return `<option value="${e.id}">${esc(t.title.replace(/^\d\. feladat – /, ''))} – ${esc(t.text.replace(/<[^>]+>/g, '').slice(0, 60))}…</option>`; }).join('')}<option value="custom" hidden>Gyakorló feladat</option></select></label></div>
+  <div class="task" id="wkTask"></div>
+  <div class="walk">
+    <div class="walk-top"><button class="ghost" id="wkPrev">${I.prev} Előző</button><div class="walk-prog"><div class="walk-bar"><i id="wkBar"></i></div><span id="wkCnt"></span></div><button id="wkNext">Következő ${I.next}</button></div>
+    <div class="walk-grid"><div class="walk-l"><h3 id="wkTitle"></h3><div id="wkKey"></div><div id="wkBody"></div><div id="wkType"></div><div id="wkSee"></div></div><div class="walk-r" id="wkScreen"></div></div>
+    <details><summary>${I.steps}Összes lépés listája (ugrás)</summary><div class="body"><ol class="walk-list" id="wkList"></ol></div></details>
+  </div>`;
+};
+function lepesekInit(sub) {
+  window.WALK.setCodeBlock(codeBlock);
+  const segP = parseSeged(window.SEGED_TXT);
+  let steps = [], k = 0, task = null;
+  const load = id => {
+    task = id === 'custom' && window.__walkTask ? window.__walkTask : (A.EXAM.find(e => e.id === id) || A.EXAM.find(e => e.id === 'e2a')).build();
+    $('#wkSel').value = id === 'custom' && window.__walkTask ? 'custom' : (A.EXAM.find(e => e.id === id) ? id : 'e2a');
+    $('#wkTask').innerHTML = task.text;
+    steps = window.WALK.buildWalk(task, segP); k = 0;
+    $('#wkList').innerHTML = steps.map((s, i) => `<li><a href="#" data-i="${i}">${esc(s.title)}</a></li>`).join('');
+    draw();
+  };
+  const draw = () => {
+    const s = steps[k];
+    $('#wkTitle').textContent = `${k + 1}. ${s.title}`;
+    $('#wkKey').innerHTML = s.key ? `<span class="kbd-big">${s.key.split('+').map(x => `<kbd>${x}</kbd>`).join('+')}</span>` : '';
+    $('#wkBody').innerHTML = s.body;
+    $('#wkType').innerHTML = s.type ? `<div class="mini-h">Ezt írd be</div>${codeBlock(s.type.trim(), 'pontosan így')}` : '';
+    $('#wkSee').innerHTML = s.see ? `<div class="see"><b>Ezt kell látnod:</b> ${s.see}</div>` : '';
+    $('#wkScreen').innerHTML = window.WALK.renderScreen(s, task, segP);
+    $('#wkCnt').textContent = `${k + 1} / ${steps.length}`; $('#wkBar').style.width = (100 * (k + 1) / steps.length) + '%';
+    $('#wkPrev').disabled = k === 0; $('#wkNext').disabled = k === steps.length - 1;
+    document.querySelectorAll('#wkList a').forEach((a, i) => a.classList.toggle('on', i === k));
+  };
+  $('#wkNext').onclick = () => { if (k < steps.length - 1) { k++; draw(); } };
+  $('#wkPrev').onclick = () => { if (k > 0) { k--; draw(); } };
+  $('#wkList').onclick = e => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); k = +a.dataset.i; draw(); $('.walk').scrollIntoView({ behavior: 'smooth' }); };
+  $('#wkSel').onchange = e => { history.replaceState(null, '', '#lepesek/' + e.target.value); load(e.target.value); };
+  document.onkeydown = e => { if (location.hash.startsWith('#lepesek') && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { if (e.key === 'ArrowRight') $('#wkNext').click(); if (e.key === 'ArrowLeft') $('#wkPrev').click(); } };
+  load(sub || 'e2a');
+}
 
 /* ---------- router ---------- */
 const NAV = [
-  ['Áttekintés'], ['home', 'Kezdőlap', I.home], ['dedos', 'Mintha dedós lennék', I.bulb],
+  ['Áttekintés'], ['home', 'Kezdőlap', I.home], ['lepesek', 'Teljes végigvezetés', I.steps], ['dedos', 'Mintha dedós lennék', I.bulb],
   ['Vizsgafeladatok'], ['f1', 'Megszámlálás', '1', 1], ['f2', 'Generált vektor', '2', 2], ['f3', 'Összetett feldolgozás', '3', 3], ['f4', 'Fa, huszár, királynő', '4', 4],
-  ['Segédanyagok'], ['pszkod', 'PszKodIDE használata', I.play], ['iras', 'Táblázat és kód írása', I.pen], ['seged', 'Segédszubrutinok', I.file], ['labor', 'Generátor-labor', I.flask], ['pszeudo', 'Pszeudokód-puska', I.braces],
+  ['Segédanyagok'], ['import', 'Segédlet betöltése', I.download], ['pszkod', 'PszKodIDE használata', I.play], ['iras', 'Táblázat és kód írása', I.pen], ['seged', 'Segédszubrutinok', I.file], ['labor', 'Generátor-labor', I.flask], ['pszeudo', 'Pszeudokód-puska', I.braces],
   ['Önellenőrzés'], ['kviz', 'Gyorsteszt', I.quiz], ['proba', 'Próbavizsga', I.clock],
 ];
 function buildNav() {
@@ -1136,6 +1314,8 @@ function route() {
   if (p === 'kviz') kvizInit();
   if (p === 'dedos') dedosInit(sub);
   if (p === 'pszkod') pszkodInit(sub);
+  if (p === 'import') importInit(sub);
+  if (p === 'lepesek') lepesekInit(sub);
   const known = PAGES[p] || /^f[1-4]$/.test(p);
   document.querySelectorAll('nav.side a[data-p]').forEach(a => a.classList.toggle('on', a.dataset.p === p || (!known && a.dataset.p === 'home')));
   closeNav(); updateProgress(); if (!sub) window.scrollTo(0, 0);
