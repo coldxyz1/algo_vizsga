@@ -5,6 +5,40 @@ const A = window.ALGO, esc = A.esc;
 const $ = (s, el = document) => el.querySelector(s);
 const h = (tag, attrs = {}, html = '') => { const e = document.createElement(tag); for (const k in attrs) { if (k === 'class') e.className = attrs[k]; else if (k.startsWith('on')) e.addEventListener(k.slice(2), attrs[k]); else e.setAttribute(k, attrs[k]); } if (html) e.innerHTML = html; return e; };
 
+/* ---------- ikonok (inline SVG, emoji helyett) ---------- */
+const svgI = (d, extra = '') => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${extra}>${d}</svg>`;
+const I = {
+  steps: svgI('<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3"/>'),
+  table: svgI('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M15 9v11"/>'),
+  code: svgI('<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>'),
+  lines: svgI('<path d="M4 6h10M4 12h16M4 18h7"/><circle cx="19" cy="6" r="1.6"/><circle cx="16" cy="18" r="1.6"/>'),
+  data: svgI('<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>'),
+  tree: svgI('<circle cx="12" cy="5" r="2.5"/><circle cx="6" cy="17" r="2.5"/><circle cx="18" cy="17" r="2.5"/><path d="M10.5 7 7 14.8M13.5 7 17 14.8"/>'),
+  play: svgI('<path d="M7 5v14l11-7z"/>'),
+  pause: svgI('<path d="M8 5v14M16 5v14"/>'),
+  first: svgI('<path d="M6 5v14M18 6l-8 6 8 6z"/>'),
+  prev: svgI('<path d="m15 6-6 6 6 6"/>'),
+  next: svgI('<path d="m9 6 6 6-6 6"/>'),
+  skip: svgI('<path d="m5 6 7 6-7 6zM13 6l7 6-7 6z"/>'),
+  bulb: svgI('<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1.1 2.2h5c.1-1 .5-1.7 1.1-2.2A6 6 0 0 0 12 3z"/>'),
+  tool: svgI('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>'),
+  dice: svgI('<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="15" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="9" cy="15" r="1" fill="currentColor"/>'),
+  target: svgI('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>'),
+  clock: svgI('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  flask: svgI('<path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><path d="M7.5 15h9"/>'),
+  home: svgI('<path d="M3 11 12 4l9 7M5 10v10h14V10"/>'),
+  braces: svgI('<path d="M8 4H7a2 2 0 0 0-2 2v4l-2 2 2 2v4a2 2 0 0 0 2 2h1M16 4h1a2 2 0 0 1 2 2v4l2 2-2 2v4a2 2 0 0 1-2 2h-1"/>'),
+  file: svgI('<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/>'),
+  pen: svgI('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>'),
+  check: svgI('<path d="m5 12.5 4.5 4.5L19 7.5"/>', ' style="stroke-width:2.6"'),
+  cross: svgI('<path d="M6 6l12 12M18 6 6 18"/>', ' style="stroke-width:2.6"'),
+  download: svgI('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'),
+  copy: svgI('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>'),
+  alert: svgI('<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>'),
+  quiz: svgI('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/>'),
+  arrow: svgI('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+};
+
 /* ---------- pszeudokód kiemelés ---------- */
 const KW = ['if', 'else', 'for', 'while', 'repeat', 'until', 'return', 'AND', 'OR', 'NOT', 'DIV', 'MOD', 'IN', 'igaz', 'hamis', 'Konstans', 'Típus', 'Rekord', 'NIL'];
 function hl(code) {
@@ -28,7 +62,7 @@ function hl(code) {
   }
   return out;
 }
-const codeBlock = (c, label = 'pszeudokód') => `<div class="codewrap"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span>${label}</span><button class="copy" data-copy>Másolás</button></div><pre class="code">${hl(c)}</pre></div>`;
+const codeBlock = (c, label = 'pszeudokód') => `<div class="codewrap"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span>${label}</span><button class="copy" data-copy>${I.copy} Másolás</button></div><pre class="code">${hl(c)}</pre></div>`;
 const dsTable = rows => `<div class="tablewrap"><table class="ds"><tr><th>Funkció</th><th>Azonosító</th><th>Típus</th><th>Jelleg</th></tr>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>`;
 
 /* ---------- haladás (localStorage) ---------- */
@@ -41,8 +75,8 @@ function updateProgress() {
   if (t) t.textContent = `${done}/${tot}`; if (b) b.style.width = (100 * done / tot) + '%';
   document.querySelectorAll('nav.side [data-g]').forEach(el => { const g = +el.dataset.g, ex = A.EXAM.filter(e => e.group === g), d = ex.filter(e => s[e.id]).length; el.textContent = `${d}/${ex.length}`; el.classList.toggle('done', d === ex.length); });
 }
-const head = (t, opts) => `<div class="card-head">${opts.label ? `<span class="badge ${opts.examId ? '' : 'gray'}">${esc(opts.label)}</span>` : ''}<h3>${esc((x => x[0].toUpperCase() + x.slice(1))(t.title.replace(/^\d\. feladat – /, '')))}</h3>${opts.examId && solved()[opts.examId] ? '<span class="badge ok">✓ Megoldva</span>' : ''}</div>`;
-function okHook(card, opts) { return ok => { if (ok && opts.examId) { markSolved(opts.examId); const h3 = card.querySelector('.card-head'); if (h3 && !h3.querySelector('.ok')) h3.insertAdjacentHTML('beforeend', '<span class="badge ok">✓ Megoldva</span>'); } opts.onCheck && opts.onCheck(ok); }; }
+const head = (t, opts) => `<div class="card-head">${opts.label ? `<span class="badge ${opts.examId ? '' : 'gray'}">${esc(opts.label)}</span>` : ''}<h3>${esc((x => x[0].toUpperCase() + x.slice(1))(t.title.replace(/^\d\. feladat – /, '')))}</h3>${opts.examId && solved()[opts.examId] ? '<span class="badge ok">${I.check} Megoldva</span>' : ''}</div>`;
+function okHook(card, opts) { return ok => { if (ok && opts.examId) { markSolved(opts.examId); const h3 = card.querySelector('.card-head'); if (h3 && !h3.querySelector('.ok')) h3.insertAdjacentHTML('beforeend', `<span class="badge ok">${I.check} Megoldva</span>`); } opts.onCheck && opts.onCheck(ok); }; }
 
 /* ---------- generált adatok megjelenítése ---------- */
 function dataView(d) {
@@ -57,6 +91,12 @@ function dataView(d) {
   return '';
 }
 
+/* ---------- soronkénti magyarázat ---------- */
+function linesView(code) {
+  return `<div class="lines">${code.split('\n').map(l => { const n = window.EXPLAIN.explainLine(l); const ind = l.match(/^ */)[0].length; return `<div class="ln"><pre class="lc">${'<span class="indent"></span>'.repeat(ind / 2)}${hl(l.trim())}</pre><div class="ln-note">${n}</div></div>`; }).join('')}</div>
+  <p class="hint">A szürke csíkok a <b>behúzást</b> mutatják: ami beljebb van, az a fölötte lévő if / for / while része.</p>`;
+}
+
 /* ---------- általános feladatkártya (1–3. típus) ---------- */
 function taskCard(t, opts = {}) {
   const card = h('div', { class: 'card' });
@@ -66,15 +106,17 @@ function taskCard(t, opts = {}) {
     <div class="task">${t.text}</div>
     <div class="answerbar"><label>Eredmény: <input class="ans" type="text" id="${id}i" placeholder="${t.answerKind === 'real1' ? 'pl. 123,4' : ''}" autocomplete="off"></label>
       <button data-a="check">Ellenőrzés</button><button class="ghost" data-a="show">Megoldás mutatása</button><span class="fb" id="${id}f"></span></div>
-    <details ${opts.open ? 'open' : ''}><summary><span class="sicon">🧭</span>Lépésről lépésre magyarázat</summary><div class="body">
+    <details ${opts.open ? 'open' : ''}><summary>${I.steps}Lépésről lépésre magyarázat</summary><div class="body">
       <ol class="steps">${t.steps.map((s, i) => `<li class="${opts.allSteps ? '' : i ? 'hidden' : ''}">${s}</li>`).join('')}</ol>
-      <div class="row"><button class="ghost" data-a="next">Következő lépés ▸</button><button class="ghost" data-a="all">Összes lépés</button></div>
+      <div class="row"><button class="ghost" data-a="next">Következő lépés ${I.next}</button><button class="ghost" data-a="all">Összes lépés</button></div>
     </div></details>
-    <details><summary><span class="sicon">📋</span>Adatszerkezeti táblázat (konstansokkal)</summary><div class="body">
+    <details><summary>${I.table}Adatszerkezeti táblázat (konstansokkal)</summary><div class="body">
       <p class="lead" style="margin:6px 0">A saját konstansokat/típusokat a táblázat <b>elé</b> kell beírni ugyanabba a mezőbe. A segédletben lévő típusokat (NUM_VEKTOR, STR_MTX…) nem kell újra megadni.</p>
-      ${codeBlock(t.consts, 'konstansok')}${dsTable(t.table)}</div></details>
-    <details><summary><span class="sicon">⌨️</span>Algoritmus (pszeudokód)</summary><div class="body">${codeBlock(t.code)}</div></details>
-    ${t.data ? `<details><summary><span class="sicon">🔢</span>Generált adatok megtekintése</summary><div class="body">${dataView(t.data)}</div></details>` : ''}`;
+      ${codeBlock(t.consts, 'konstansok')}${dsTable(t.table)}
+      <div class="why"><div class="why-h">Miért pont így? – soronként</div>${t.table.map(r => `<div class="why-r"><code>${esc(r[1])}</code><span>${window.EXPLAIN.rowWhy(r)}</span></div>`).join('')}</div></div></details>
+    <details><summary>${I.code}Algoritmus (pszeudokód)</summary><div class="body">${codeBlock(t.code)}</div></details>
+    <details><summary>${I.lines}Az algoritmus soronként elmagyarázva</summary><div class="body">${linesView(t.code)}</div></details>
+    ${t.data ? `<details><summary>${I.data}Generált adatok megtekintése</summary><div class="body">${dataView(t.data)}</div></details>` : ''}`;
   const inp = $(`#${id}i`, card), fb = $(`#${id}f`, card), done = okHook(card, opts);
   const steps = [...card.querySelectorAll('ol.steps li')];
   card.addEventListener('click', e => {
@@ -82,7 +124,7 @@ function taskCard(t, opts = {}) {
     if (a === 'check') {
       if (!inp.value.trim()) { fb.className = 'fb bad'; fb.textContent = 'Írj be egy eredményt!'; return; }
       const ok = A.checkAnswer(t, inp.value);
-      fb.className = 'fb ' + (ok ? 'ok' : 'bad'); fb.textContent = ok ? '✓ Helyes!' : '✗ Nem jó – nézd meg a lépéseket!';
+      fb.className = 'fb ' + (ok ? 'ok' : 'bad'); fb.innerHTML = ok ? I.check + ' Helyes!' : I.cross + ' Nem jó – nézd meg a lépéseket és a soronkénti magyarázatot!';
       done(ok);
     }
     if (a === 'show') { fb.className = 'fb ok'; fb.innerHTML = `Helyes eredmény: <span class="answer">${esc(t.answer)}</span>`; }
@@ -119,21 +161,21 @@ function bstCard(t, opts = {}) {
   card.innerHTML = `
     ${head(t, opts)}
     <div class="task">${t.text}</div>
-    <details open><summary><span class="sicon">🌳</span>Szabály és lépésenkénti felépítés</summary><div class="body">
+    <details open><summary>${I.tree}Szabály és lépésenkénti felépítés</summary><div class="body">
       <ol class="steps">
         <li><b>Beszúrás szabálya:</b> mindig a gyökértől indulunk. Ha az új elem <i>kisebb</i> az aktuális csúcsnál, balra megyünk, különben jobbra. Ott szúrjuk be, ahol először üres helyet (NIL) találunk – <b>új elem mindig levél lesz</b>, a meglévő csúcsok sosem mozdulnak.</li>
         <li><b>Az első elem (${t.seq[0]}) a gyökér.</b> A sorrend számít: ugyanazok az elemek más sorrendben más fát adnak.</li>
         <li><b>Ellenőrzés:</b> minden csúcsra igaz, hogy a bal részfájában csak kisebb, a jobb részfájában csak nagyobb elemek vannak. Egy csúcsnak legfeljebb 2 közvetlen leszármazottja van.</li>
         <li><b>Vizsgán</b> a csúcsok növekvő sorrendben vannak felsorolva; mindegyikhez a közvetlen gyerekeit kell húzni (ha nincs, üresen marad). Levelek: ${t.kids.filter(k => k[1] === null && k[2] === null).map(k => k[0]).join(', ')}.</li>
       </ol>
-      <div class="row"><button data-a="prev" class="ghost">◂ Vissza</button><button data-a="step">Következő beszúrás ▸</button><button data-a="all" class="ghost">Kész fa</button><button data-a="reset" class="ghost">Újra</button></div>
+      <div class="row"><button data-a="prev" class="ghost">${I.prev} Vissza</button><button data-a="step">Következő beszúrás ${I.next}</button><button data-a="all" class="ghost">Kész fa</button><button data-a="reset" class="ghost">Újra</button></div>
       <div class="log" data-r="log">Kattints a „Következő beszúrás” gombra!</div>
       <div data-r="svg"></div>
     </div></details>
     <div class="section-title" style="margin-top:22px"><h3>Töltsd ki: közvetlen leszármazottak</h3></div>
     <div class="kids">${kidsHtml}</div>
     <div class="row"><button data-a="check">Ellenőrzés</button><button class="ghost" data-a="show">Megoldás kitöltése</button><button class="ghost" data-a="clear">Törlés</button><span class="fb" data-r="fb"></span></div>
-    <details><summary><span class="sicon">⌨️</span>A jegyzet BOVIT algoritmusa (11. előadás)</summary><div class="body">${codeBlock(`/* Bináris keresőfa bővítése */
+    <details><summary>${I.code}A jegyzet BOVIT algoritmusa (11. előadás)</summary><div class="body">${codeBlock(`/* Bináris keresőfa bővítése */
 BOVIT(GYOKER,X)
 if GYOKER=NIL
   /* Üres fa */
@@ -175,7 +217,7 @@ else
     if (a === 'check') {
       let bad = 0;
       inputs.forEach(i => { const v = truth.get(+i.dataset.v)[i.dataset.s]; const ok = i.value.trim() === (v === null ? '' : String(v)); i.className = ok ? 'ok' : 'bad'; if (!ok) bad++; });
-      fb.className = 'fb ' + (bad ? 'bad' : 'ok'); fb.textContent = bad ? `✗ ${bad} mező hibás` : '✓ Minden helyes!';
+      fb.className = 'fb ' + (bad ? 'bad' : 'ok'); fb.innerHTML = bad ? `${I.cross} ${bad} mező hibás` : I.check + ' Minden helyes!';
       done(!bad);
     }
   });
@@ -208,12 +250,12 @@ function knightCard(t, opts = {}) {
       ${dirsDiagram()}
       <p style="font-size:14px">A huszár mindig az <b>1.</b> iránnyal próbálkozik (2 fel, 1 jobbra), majd óramutató szerint halad 8-ig. A <b>legelső</b> szabályos irányt választja (táblán belül van, és még nem járt ott).</p>
     </div></div>
-    <details open><summary><span class="sicon">▶️</span>Lépésről lépésre lejátszás</summary><div class="body">
-      <div class="row"><button class="ghost" data-a="first">⏮</button><button class="ghost" data-a="prev">◂</button><button data-a="next">Következő ▸</button><button class="ghost" data-a="play">▶ Lejátszás</button><button class="ghost" data-a="toBack">Ugrás az első visszalépésig</button></div>
+    <details open><summary>${I.play}Lépésről lépésre lejátszás</summary><div class="body">
+      <div class="row"><button class="ghost icon" data-a="first" aria-label="Elejére">${I.first}</button><button class="ghost icon" data-a="prev" aria-label="Vissza">${I.prev}</button><button data-a="next">Következő ${I.next}</button><button class="ghost" data-a="play">${I.play} Lejátszás</button><button class="ghost" data-a="toBack">${I.skip} Első visszalépésig</button></div>
       <div class="board" data-r="pb" style="grid-template-columns:repeat(${N},auto)"></div>
       <div class="status" data-r="st"></div>
     </div></details>
-    <details><summary><span class="sicon">🧭</span>Hogyan gondolkodj (magyarázat)</summary><div class="body"><ol class="steps">
+    <details><summary>${I.bulb}Hogyan gondolkodj (magyarázat)</summary><div class="body"><ol class="steps">
       <li><b>Sorok számozása:</b> a jegyzetben <code>TABLA[S,O]</code>, ahol S=1 a <i>legfelső</i> sor. A bal alsó mező így (${N},1). Az 1. irány <code>LEPS[1]=-2, LEPO[1]=1</code>: két sorral fel, egy oszloppal jobbra.</li>
       <li><b>Kezdés:</b> a kezdőmezőre 1 kerül, a <code>PROBAL(2, AKT)</code> hívással indul a keresés (a 2. lépést keressük).</li>
       <li><b>Minden lépésnél</b> az irányokat 1-től 8-ig próbáljuk; az első, ami a táblán belül van és üres mezőre visz, nyer. Oda írjuk a lépés sorszámát, és rekurzívan keressük a következőt.</li>
@@ -221,7 +263,7 @@ function knightCard(t, opts = {}) {
       <li><b>Eredmény:</b> ${N}×${N}-es táblán a huszár ${t.maxStep} mezőt jár be (${t.maxStep - 1} lépés) az első elakadásig. Az utolsó mezőn (${t.maxStep}) nézd meg: minden irány foglalt vagy a táblán kívül esik.</li>
       <li><b>Trükk vizsgán:</b> rajzold le a 8 irányt a sorrenddel, és mindig az 1-estől számolj körbe. Sokat segít, ha a foglalt mezőket áthúzod.</li>
     </ol></div></details>
-    <details><summary><span class="sicon">⌨️</span>A jegyzet PROBAL eljárása (9. előadás)</summary><div class="body">${codeBlock(`Konstans
+    <details><summary>${I.code}A jegyzet PROBAL eljárása (9. előadás)</summary><div class="body">${codeBlock(`Konstans
   LEPS=(-2,-1, 1, 2, 2, 1,-1,-2)   /* Relatív sor elmozdulások */
   LEPO=( 1, 2, 2, 1,-1,-2,-2,-1)   /* Relatív oszlop elmozdulások */
 Típus
@@ -280,7 +322,7 @@ until VANMEGO OR (IRANY>8)`)}</div></details>`;
     if (pos === fbi - 1) st.innerHTML += `<br><b style="color:var(--ok)">Ez az első visszalépés előtti állapot – ez a vizsga válasza!</b> (${t.maxStep} mező)`;
   };
   draw();
-  const stop = () => { clearInterval(timer); timer = null; card.querySelector('[data-a=play]').textContent = '▶ Lejátszás'; };
+  const stop = () => { clearInterval(timer); timer = null; card.querySelector('[data-a=play]').innerHTML = I.play + ' Lejátszás'; };
   card.addEventListener('click', e => {
     const a = e.target.dataset.a; if (!a) return;
     if (a === 'next' && pos < ev.length - 1) { pos++; draw(); }
@@ -288,13 +330,13 @@ until VANMEGO OR (IRANY>8)`)}</div></details>`;
     if (a === 'first') { pos = 0; draw(); stop(); }
     if (a === 'toBack') { pos = fbi - 1; draw(); stop(); }
     if (a === 'play') {
-      if (timer) stop(); else { e.target.textContent = '⏸ Szünet'; timer = setInterval(() => { if (pos >= fbi - 1 || pos >= ev.length - 1) { stop(); return; } pos++; draw(); }, 600); }
+      if (timer) stop(); else { e.target.closest('button').innerHTML = I.pause + ' Szünet'; timer = setInterval(() => { if (pos >= fbi - 1 || pos >= ev.length - 1) { stop(); return; } pos++; draw(); }, 600); }
     }
     if (a === 'show') ins.forEach(i => { i.value = truth(i); i.className = ''; });
     if (a === 'clear') { ins.forEach(i => { i.value = ''; i.className = ''; }); fb.textContent = ''; fb.className = 'fb'; }
     if (a === 'check') {
       let bad = 0; ins.forEach(i => { const ok = i.value.trim() === truth(i); i.className = ok ? 'ok' : 'bad'; if (!ok) bad++; });
-      fb.className = 'fb ' + (bad ? 'bad' : 'ok'); fb.textContent = bad ? `✗ ${bad} mező hibás (az üresen hagyandó mezők is számítanak)` : '✓ Minden mező helyes!';
+      fb.className = 'fb ' + (bad ? 'bad' : 'ok'); fb.innerHTML = bad ? `${I.cross} ${bad} mező hibás (az üresen hagyandó mezők is számítanak)` : I.check + ' Minden mező helyes!';
       done(!bad);
     }
   });
@@ -308,7 +350,7 @@ function anyCard(t, opts) { return t.kind === 'bst' ? bstCard(t, opts) : t.kind 
 function practicePanel(kinds, title) {
   const wrap = h('div');
   wrap.innerHTML = `<div class="section-title"><h3>${title}</h3></div><p class="lead" style="margin:0">Véletlen paraméterekkel (más intervallum, Seed, feltétel…) – ugyanúgy, ahogy a vizsgán is változnak. A helyes választ a PszKodIDE-vel azonos véletlengenerátor számolja.</p>
-    <div class="row"><button data-a="new">🎲 Új gyakorló feladat</button>${kinds.length > 1 ? `<select data-r="k">${kinds.map(k => `<option value="${k[0]}">${k[1]}</option>`).join('')}</select>` : ''}<span class="pill" data-r="cnt">0 / 0 helyes</span></div><div data-r="slot"></div>`;
+    <div class="row"><button data-a="new">${I.dice} Új gyakorló feladat</button>${kinds.length > 1 ? `<select data-r="k">${kinds.map(k => `<option value="${k[0]}">${k[1]}</option>`).join('')}</select>` : ''}<span class="pill" data-r="cnt">0 / 0 helyes</span></div><div data-r="slot"></div>`;
   let good = 0, tot = 0;
   const cnt = $('[data-r=cnt]', wrap);
   const onCheck = ok => { tot++; if (ok) good++; cnt.textContent = `${good} / ${tot} helyes`; };
@@ -334,7 +376,7 @@ PAGES.home = () => {
     <span class="eyebrow">GKNB_MSTM065 · vizsgafelkészítő</span>
     <h2>Algoritmusok és adatstruktúrák</h2>
     <p>Minden vizsgafeladat lépésről lépésre, a Segedszubrutinok.txt használatával és a jegyzet pszeudokódjával – plusz végtelen gyakorlófeladat, ugyanazzal a véletlengenerátorral, mint a PszKodIDE.</p>
-    <div class="row"><a class="btn" href="#f1" style="text-decoration:none">Kezdjük az 1. feladattal →</a><a href="#proba"><button class="ghost">Próbavizsga</button></a></div>
+    <div class="row"><a class="btn" href="#f1" style="text-decoration:none">Kezdjük az 1. feladattal ${I.arrow}</a><a href="#proba"><button class="ghost">Próbavizsga</button></a></div>
     <div class="stats">
       <div class="stat"><b>4</b><span>feladattípus</span></div>
       <div class="stat"><b>11</b><span>kidolgozott vizsgafeladat</span></div>
@@ -342,30 +384,31 @@ PAGES.home = () => {
       <div class="stat"><b>${done}/11</b><span>a te haladásod</span></div>
     </div>
   </section>
+  <a class="feature" href="#iras"><span class="ic">${I.pen}</span><div><b>Nem megy a táblázat és a kód írása? Kezdd itt.</b><span>Az alapoktól: mi kerül a táblázatba, melyik típus és jelleg, hogyan épül fel az algoritmus, hogyan fut egy ciklus – nyomkövetéssel és közös példával.</span></div>${I.arrow}</a>
   <div class="toc">
     <a href="#f1"><span class="ic">1</span><b>Megszámlálás</b><span>Számjegyek, állítások egy intervallumban</span></a>
     <a href="#f2"><span class="ic">2</span><b>Generált vektor</b><span>NUM_VEKT_GEN + átlag, összeg</span></a>
     <a href="#f3"><span class="ic">3</span><b>Összetett feldolgozás</b><span>Körcikkek, mátrix- és Neptun-rendezés</span></a>
     <a href="#f4"><span class="ic">4</span><b>Fa és huszár</b><span>Bináris keresőfa, huszár útja</span></a>
-    <a href="#seged"><span class="ic">S</span><b>Segédszubrutinok</b><span>Mit tud, hogyan hívd</span></a>
-    <a href="#labor"><span class="ic">⚗</span><b>Generátor-labor</b><span>Nézd meg, mit ad egy Seed</span></a>
-    <a href="#pszeudo"><span class="ic">{ }</span><b>Pszeudokód-puska</b><span>Jelölések és tételek</span></a>
-    <a href="#proba"><span class="ic">⏱</span><b>Próbavizsga</b><span>4 véletlen feladat, időre</span></a>
+    <a href="#seged"><span class="ic">${I.file}</span><b>Segédszubrutinok</b><span>Mit tud, hogyan hívd</span></a>
+    <a href="#labor"><span class="ic">${I.flask}</span><b>Generátor-labor</b><span>Nézd meg, mit ad egy Seed</span></a>
+    <a href="#pszeudo"><span class="ic">${I.braces}</span><b>Pszeudokód-puska</b><span>Jelölések és tételek</span></a>
+    <a href="#proba"><span class="ic">${I.clock}</span><b>Próbavizsga</b><span>4 véletlen feladat, időre</span></a>
   </div>
   <div class="section-title"><h3>A vizsga felépítése</h3></div>
-  <div class="tablewrap"><table class="ds"><tr><th>#</th><th>Feladat</th><th>Mit kell beadni</th></tr>
+  <div class="tablewrap"><table class="ds prose"><tr><th>#</th><th>Feladat</th><th>Mit kell beadni</th></tr>
     <tr><td><b>1.</b></td><td>Számlálás egy intervallumban (számjegyek, két állítás)</td><td>táblázat + algoritmus + eredmény</td></tr>
     <tr><td><b>2.</b></td><td>NUM_VEKT_GEN-nel generált vektor feldolgozása</td><td>táblázat + algoritmus + eredmény</td></tr>
     <tr><td><b>3.</b></td><td>Két vektor / mátrix sorainak rendezése / rendezés két kulccsal</td><td>táblázat + algoritmus + eredmény</td></tr>
     <tr><td><b>4.</b></td><td>Bináris keresőfa felépítése vagy „Huszár útja” az első visszalépésig</td><td>kitöltés</td></tr></table></div>
   <div class="section-title"><h3>Hogyan tanulj?</h3></div>
   <ol class="steps">
-    <li>Nézd át a <a href="#pszeudo">pszeudokód-puskát</a> és a <a href="#seged">Segédszubrutinok</a> oldalt – ezt a fájlt a vizsgán is használhatod.</li>
+    <li>Kezdd a <a href="#iras">Táblázat és kód írása</a> oldallal, utána nézd át a <a href="#seged">Segédszubrutinok</a> oldalt – ezt a fájlt a vizsgán is használhatod.</li>
     <li>Minden vizsgafeladatnál először próbáld meg egyedül, aztán nyisd ki a lépéseket egyenként. A helyes válasz bekerül a haladásodba (fent a sávban).</li>
-    <li>Minden típusnál nyomj sok „🎲 Új gyakorló feladat”-ot, amíg rutinból megy.</li>
+    <li>Minden típusnál nyomj sok „Új gyakorló feladat”-ot, amíg rutinból megy.</li>
     <li>A végén írj <a href="#proba">próbavizsgát</a>.</li>
   </ol>
-  <div class="callout blue"><span class="ci">💡</span><div><b>Fontos a vizsgán</b><br>
+  <div class="callout blue"><span class="ci">${I.bulb}</span><div><b>Fontos a vizsgán</b><br>
    • A PszKodIDE minden indításkor jelszót kér – a feladatlapon megadott aktuális jelszót írd be.<br>
    • A 2. és 3. feladathoz a <b>Segedszubrutinok.txt</b> szubrutinjaival generáld az adatokat.<br>
    • Saját konstanst/típust az adatszerkezeti táblázat mezőjébe, a <b>táblázat elé</b> írd.<br>
@@ -402,7 +445,7 @@ NEV(PARAMETEREK)       /* szubrutin fejléce */
 return ER              /* függvény visszatérési értéke */`)}
   <p style="font-size:14px">A blokkokat <b>behúzás</b> jelöli (nincs end/begin).</p></div>
   <div class="card"><h3>Műveletek, függvények</h3>
-  <div class="tablewrap"><table class="ds"><tr><th>Jel</th><th>Jelentés</th></tr>
+  <div class="tablewrap"><table class="ds prose"><tr><th>Jel</th><th>Jelentés</th></tr>
   <tr><td><code>DIV</code></td><td>egészosztás hányadosa: 17 DIV 5 = 3</td></tr>
   <tr><td><code>MOD</code></td><td>maradék: 17 MOD 5 = 2</td></tr>
   <tr><td><code>/</code></td><td>osztás, mindig valós eredmény</td></tr>
@@ -505,17 +548,17 @@ PAGES.seged = () => {
     ['NUM_MTX_KI(A,N,M,SZ) · STR_MTX_KI(A,N,M)', 'Mátrix kiírása (SZ: mezőszélesség).', 'STR_MTX_KI(A, 10, 5)', 'ellenőrzéshez hasznos'],
   ];
   return `<span class="eyebrow">Vizsgán használható segédlet</span><h2>Segédszubrutinok</h2><p class="lead">A vizsgán használható segédlet. Ezzel generálod a 2. és 3. feladat adatait – a saját programod csak meghívja.</p>
-  <div class="callout"><span class="ci">🧰</span><div><b>Hogyan használd?</b><br>
+  <div class="callout"><span class="ci">${I.tool}</span><div><b>Hogyan használd?</b><br>
   1. A vizsga elején töltsd le a <b>Segedszubrutinok.txt</b>-t az Asztalra.<br>
   2. A PszKodIDE-ben a fájl elején lévő <b>Konstans</b> és <b>Típus</b> részt, valamint a szükséges szubrutin(oka)t is használd – a saját programod ezeket hívja meg.<br>
   3. A saját táblázatodban a generált tömb típusa egyszerűen <code>NUM_VEKTOR</code>, <code>STR_VEKTOR</code>, <code>STR_MTX</code>… – ezeket nem kell újra definiálnod.<br>
   4. A paraméterek <b>sorrendje</b> számít! Pl. NUM_VEKT_GEN-nél: tömb, darab, alsó határ, felső határ, Seed.</div></div>
-  <div class="tablewrap"><table class="ds"><tr><th>Szubrutin</th><th>Mit csinál</th><th>Példahívás</th><th>Mikor kell</th></tr>${subs.map(s => `<tr><td><code>${s[0]}</code></td><td>${s[1]}</td><td><code>${s[2]}</code></td><td>${s[3]}</td></tr>`).join('')}</table></div>
+  <div class="tablewrap"><table class="ds prose"><tr><th>Szubrutin</th><th>Mit csinál</th><th>Példahívás</th><th>Mikor kell</th></tr>${subs.map(s => `<tr><td><code>${s[0]}</code></td><td>${s[1]}</td><td><code>${s[2]}</code></td><td>${s[3]}</td></tr>`).join('')}</table></div>
   <h3>Miért egyértelmű a „véletlen” eredmény?</h3>
   <p><code>RANDOMSEED(SEED)</code> beállítja a véletlengenerátor kezdőállapotát. Ugyanaz a Seed → mindig ugyanaz a számsorozat. Ezért kell pontosan a feladatban megadott Seed-et és sorrendet használni: ha pl. a sugarakat és a szögeket fordítva generálod, vagy egy plusz RANDOM hívás bekerül, más számokat kapsz.</p>
   <p>Fontos részlet: <code>A[I] <- RANDOM(DB)+TOL</code>, ahol <code>DB <- IG-TOL+1</code> – így az IG is előfordulhat. A sztringek karakterei a <code>KARAKTEREK</code> konstansból jönnek (${A.KARAKTEREK.length} karakter: kisbetűk, nagybetűk ékezettel, számjegyek, egyéb jelek).</p>
   <p>Az oldal a PszKodIDE-vel <b>bitre azonos</b> generátort használ (Delphi-féle lineáris kongruenciás generátor), ezért a <a href="#labor">Generátor-laborban</a> és a gyakorlófeladatokban ugyanazokat az adatokat látod, amiket a vizsgán kapnál.</p>
-  <h3>A teljes fájl</h3><p><a href="Segedszubrutinok.txt" download>⬇ Segedszubrutinok.txt letöltése</a></p>${codeBlock(window.SEGED_TXT, 'Segedszubrutinok.txt')}`;
+  <h3>A teljes fájl</h3><p><a href="Segedszubrutinok.txt" download class="dl">${I.download} Segedszubrutinok.txt letöltése</a></p>${codeBlock(window.SEGED_TXT, 'Segedszubrutinok.txt')}`;
 };
 
 PAGES.labor = () => `<span class="eyebrow">Eszköz</span><h2>Generátor-labor</h2><p class="lead">Futtasd a segédszubrutinokat a böngészőben – ugyanazt kapod, mint a PszKodIDE-ben. Ellenőrzésre és saját gyakorlásra.</p>
@@ -546,7 +589,7 @@ function groupPage(g) {
   const root = h('div');
   root.innerHTML = `<span class="eyebrow">${g}. vizsgafeladat-típus</span><h2>${(x => x[0].toUpperCase() + x.slice(1))(title.replace(/^\d\. feladat – /, ''))}</h2><p class="lead">${lead}</p><div class="section-title"><h3>A vizsgafeladatok megoldása</h3></div>`;
   A.EXAM.filter(e => e.group === g).forEach((e, i) => root.appendChild(anyCard(e.build(), { label: `Vizsga ${g}/${String.fromCharCode(97 + i)}`, examId: e.id })));
-  root.appendChild(practicePanel(kinds, '🎯 Gyakorlás'));
+  root.appendChild(practicePanel(kinds, 'Gyakorlás'));
   return root;
 }
 
@@ -565,7 +608,7 @@ function probaInit() {
     const cards = tasks.map((t, i) => { const c = anyCard(t, { label: `${i + 1}. feladat` }); c.querySelectorAll('details').forEach(d => { d.open = false; }); body.appendChild(c); return c; });
     body.cards = cards; $('#pvScore').textContent = '';
     clearInterval(pvTimer); const t0 = Date.now(), LIM = 90 * 60;
-    pvTimer = setInterval(() => { const s = Math.max(0, LIM - Math.floor((Date.now() - t0) / 1000)); $('#pvTime').textContent = `⏱ ${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; if (!s) clearInterval(pvTimer); }, 1000);
+    pvTimer = setInterval(() => { const s = Math.max(0, LIM - Math.floor((Date.now() - t0) / 1000)); $('#pvTime').innerHTML = `${I.clock} ${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; if (!s) clearInterval(pvTimer); }, 1000);
   };
   $('#pvNew').onclick = () => start((Math.random() * 1e6) | 0);
   $('#pvLoad').onclick = () => start(+$('#pvSeed').value || 1);
@@ -573,12 +616,250 @@ function probaInit() {
   start((Math.random() * 1e6) | 0);
 }
 
+/* =====================================================================
+   ÚTMUTATÓ: hogyan írd meg az adatszerkezeti táblázatot és az algoritmust
+   ===================================================================== */
+const BUILD_STAGES = [
+  { t: 'Kiindulás: a feladat szövegéből kigyűjtjük a számokat', d: 'A szövegben szereplő konkrét értékeket konstansként vesszük fel, beszédes névvel. Így az algoritmusban nevek szerepelnek, nem „varázsszámok”, és ha a feladat egy számot megváltoztat, csak egy helyen kell javítani.',
+    consts: 'Konstans:\n\nN 80\nTOL 0\nIG 5000\nSEED 2\nHATAR 1000', code: '', table: [] },
+  { t: '1. Adatok előállítása a segédlettel', d: 'Az első sor mindig a generálás. Megnézzük a Segedszubrutinok.txt-ben a NUM_VEKT_GEN fejlécét: (A, N, TOL, IG, SEED) – pontosan ebben a sorrendben adjuk át a paramétereket. Az A tömb azonnal bekerül a táblázatba; típusa a segédlet NUM_VEKTOR típusa.',
+    code: 'NUM_VEKT_GEN(A, N, TOL, IG, SEED)', table: [['A generált számok', 'A', 'NUM_VEKTOR', 'M']], hl: [0] },
+  { t: '2. Kezdőértékek', d: 'Átlaghoz két dolgot kell gyűjteni: az összeget és a darabszámot. Mindkettőt a ciklus ELŐTT nullázzuk. Minden új változó → új sor a táblázatban.',
+    code: 'NUM_VEKT_GEN(A, N, TOL, IG, SEED)\nOSSZ <- 0\nDB <- 0', table: [['A generált számok', 'A', 'NUM_VEKTOR', 'M'], ['A feltételnek megfelelő elemek összege', 'OSSZ', 'Egész', 'M'], ['A feltételnek megfelelő elemek száma', 'DB', 'Egész', 'M']], hl: [1, 2] },
+  { t: '3. Ciklus az összes elemen', d: 'A for ciklussal I végigmegy 1-től N-ig. A ciklus „magja” (amit minden elemre el kell végezni) két szóközzel beljebb kerül. Az I ciklusváltozó is bekerül a táblázatba.',
+    code: 'NUM_VEKT_GEN(A, N, TOL, IG, SEED)\nOSSZ <- 0\nDB <- 0\nfor I <- 1, N', table: [['A generált számok', 'A', 'NUM_VEKTOR', 'M'], ['Ciklusváltozó', 'I', 'Egész', 'M'], ['A feltételnek megfelelő elemek összege', 'OSSZ', 'Egész', 'M'], ['A feltételnek megfelelő elemek száma', 'DB', 'Egész', 'M']], hl: [3] },
+  { t: '4. Feltétel és feldolgozás a ciklus belsejében', d: 'Csak az 1000-nél nagyobb elemek számítanak, ezért egy if szűr. Az if belsejében (még egy szinttel beljebb) gyűjtünk: összeghez hozzáadjuk az elemet, a darabszámot növeljük.',
+    code: 'NUM_VEKT_GEN(A, N, TOL, IG, SEED)\nOSSZ <- 0\nDB <- 0\nfor I <- 1, N\n  if A[I] > HATAR\n    OSSZ <- OSSZ + A[I]\n    DB <- DB + 1', table: null, hl: [4, 5, 6] },
+  { t: '5. Eredmény kiszámítása és kiírása', d: 'A ciklus UTÁN (behúzás nélkül!) számolunk átlagot. Az osztás eredménye valós, ezért ATLAG Valós típusú, és mivel ezt írjuk ki, a jellege M,O. A DB > 0 vizsgálat a nullával osztás ellen véd.',
+    code: 'NUM_VEKT_GEN(A, N, TOL, IG, SEED)\nOSSZ <- 0\nDB <- 0\nfor I <- 1, N\n  if A[I] > HATAR\n    OSSZ <- OSSZ + A[I]\n    DB <- DB + 1\nif DB > 0\n  ATLAG <- OSSZ / DB\n  Ki: ATLAG\nelse\n  Ki: "Nincs ilyen elem!"', table: [['A generált számok', 'A', 'NUM_VEKTOR', 'M'], ['Ciklusváltozó', 'I', 'Egész', 'M'], ['A feltételnek megfelelő elemek összege', 'OSSZ', 'Egész', 'M'], ['A feltételnek megfelelő elemek száma', 'DB', 'Egész', 'M'], ['Az átlag', 'ATLAG', 'Valós', 'M,O']], hl: [7, 8, 9, 10, 11] },
+  { t: 'Kész! Ellenőrzés', d: 'Végigmegyünk az algoritmuson: minden azonosító szerepel a táblázatban vagy konstans? A, I, OSSZ, DB, ATLAG – mind ott van; N, TOL, IG, SEED, HATAR konstansok. A PszKodIDE-ben lefuttatva 2903,625… jön ki → beadandó: 2903,6.', code: null, table: null, hl: [] },
+];
+function buildStageView(k) {
+  let code = '', table = [], consts = BUILD_STAGES[0].consts;
+  for (let i = 0; i <= k; i++) { const s = BUILD_STAGES[i]; if (s.code !== null && s.code !== undefined && s.code !== '') code = s.code; if (s.table && s.table.length) table = s.table; }
+  const st = BUILD_STAGES[k], hlSet = new Set(st.hl || []);
+  const codeHtml = code ? `<div class="codewrap"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span>algoritmus</span><span></span></div><pre class="code">${code.split('\n').map((l, i) => `<span class="cl${hlSet.has(i) ? ' new' : ''}">${hl(l) || ' '}</span>`).join('\n')}</pre></div>` : '<p class="hint">Az algoritmus még üres.</p>';
+  return `<div class="stage-h"><span class="badge">${k + 1} / ${BUILD_STAGES.length}</span><b>${st.t}</b></div><p>${st.d}</p>
+    <div class="grid2"><div><div class="mini-h">Algoritmus (zöld: most írt sorok)</div>${codeHtml}</div>
+    <div><div class="mini-h">Konstansok és táblázat</div>${codeBlock(consts, 'konstansok')}${table.length ? dsTable(table) : '<p class="hint">A táblázat még üres – csak akkor írunk bele, amikor egy változót először használunk.</p>'}</div></div>`;
+}
+
+/* nyomkövetések */
+function traceDigits(n, cond) {
+  const rows = []; let sz = n, jo = true;
+  while (sz > 0 && jo) {
+    const d = sz % 10, bad = cond === 'odd' ? d % 2 === 0 : d % 2 === 1;
+    rows.push([sz, d, d % 2, bad ? 'hamis' : 'igaz', bad ? sz : Math.floor(sz / 10)]);
+    if (bad) jo = false; else sz = Math.floor(sz / 10);
+  }
+  return { rows, jo };
+}
+
+PAGES.iras = () => `
+  <span class="eyebrow">A legfontosabb rész</span><h2>Táblázat és kód írása – az alapoktól</h2>
+  <p class="lead">Itt végigvesszük, hogyan lesz a feladat szövegéből adatszerkezeti táblázat és algoritmus. Ha ezt megérted, mind a négy feladattípus ugyanarra a mintára megy.</p>
+
+  <div class="subnav">
+    <a href="#iras/mit">Mit kell beadni?</a><a href="#iras/recept">A módszer</a><a href="#iras/tabla">Táblázat</a><a href="#iras/kod">Algoritmus</a>
+    <a href="#iras/nyom">Hogyan fut a kód?</a><a href="#iras/pelda">Közös példa</a><a href="#iras/sablon">Sablonok</a><a href="#iras/hibak">Gyakori hibák</a>
+  </div>
+
+  <section id="s-mit"><div class="section-title"><h3>1. Mit kell beadni egy feladatnál?</h3></div>
+  <div class="three">
+    <div class="card mini"><span class="num">1</span><b>Adatszerkezeti táblázat</b><p>A programodban használt összes változó felsorolása: mire való, mi a neve, milyen típusú, és milyen szerepű (bemenet / munka / kimenet). Elé jönnek a saját konstansaid.</p></div>
+    <div class="card mini"><span class="num">2</span><b>Algoritmus</b><p>A program pszeudokódban, a jegyzet jelöléseivel: értékadás <code>&lt;-</code>, <code>for</code>, <code>if</code>, <code>while</code>, <code>Ki:</code>… A blokkokat behúzás jelzi.</p></div>
+    <div class="card mini"><span class="num">3</span><b>Eredmény</b><p>A szám vagy szöveg, amit a PszKodIDE-ben futtatva kapsz. Valósnál tizedesvessző és a kért kerekítés!</p></div>
+  </div>
+  <div class="callout blue"><span class="ci">${I.bulb}</span><div>A táblázat és az algoritmus <b>összetartozik</b>: ami név az algoritmusban szerepel, annak ott kell lennie a táblázatban (vagy konstans, vagy a segédletből jön). Ez a legegyszerűbb önellenőrzés.</div></div></section>
+
+  <section id="s-recept"><div class="section-title"><h3>2. A módszer – 6 lépésben</h3></div>
+  <ol class="steps">
+    <li><b>Olvasd el és jelöld meg a szövegben:</b> (a) mit kell generálni és melyik szubrutinnal, milyen számokkal; (b) mit kell kiszámolni (darab? összeg? átlag? hányadik elem?); (c) milyen feltétellel (nagyobb, kisebb, páros…).</li>
+    <li><b>Konstansok:</b> a szövegben lévő számoknak adj nevet (N, TOL, IG, SEED, HATAR…). Ezek a táblázat <i>elé</i> kerülnek: <code>Konstans:</code> alá, soronként <code>NÉV ÉRTÉK</code>.</li>
+    <li><b>Algoritmus váza – mindig ez a sorrend:</b> generálás → kezdőértékek → ciklus → (feltétel) → feldolgozás → eredmény kiírása.</li>
+    <li><b>Táblázat:</b> menj végig az algoritmuson felülről lefelé, és minden új változónevet írj be egy sorba.</li>
+    <li><b>Típus és jelleg</b> minden sorhoz (lásd lent a döntési szabályokat).</li>
+    <li><b>Futtatás és eredmény:</b> PszKodIDE-ben futtasd, az eredményt a kért formában írd be.</li>
+  </ol></section>
+
+  <section id="s-tabla"><div class="section-title"><h3>3. Az adatszerkezeti táblázat részletesen</h3></div>
+  <p>Négy oszlopa van. Egy sor = egy változó.</p>
+  ${dsTable([['A feltételnek megfelelő elemek száma', 'DB', 'Egész', 'M,O']])}
+  <div class="defs">
+    <div><b>Funkció</b><span>Egy rövid magyar mondat: <i>mire való</i> a változó. Pl. „Ciklusváltozó”, „A páros számok darabszáma”, „Csere segédváltozója”.</span></div>
+    <div><b>Azonosító</b><span>A változó neve, ahogy az algoritmusban szerepel. Nagybetűvel, ékezet és szóköz nélkül: <code>DB</code>, <code>OSSZ</code>, <code>ATLAG</code>.</span></div>
+    <div><b>Típus</b><span>Milyen értéket tárol (lásd a típusválasztót).</span></div>
+    <div><b>Jelleg</b><span><code>I</code> = input, <code>M</code> = munkaváltozó, <code>O</code> = output. Lehet több is: <code>M,O</code>.</span></div>
+  </div>
+  <h3>Típusválasztó – melyiket mikor?</h3>
+  <div class="tablewrap"><table class="ds prose"><tr><th>Típus</th><th>Mikor</th><th>Példa</th></tr>
+    <tr><td>Egész</td><td>darabszám, index, ciklusváltozó, egész számok összege</td><td>I, DB, OSSZ, SZ</td></tr>
+    <tr><td>Valós</td><td>osztás eredménye (<code>/</code>), átlag, π-vel számolt érték</td><td>ATLAG, KER</td></tr>
+    <tr><td>Logikai</td><td>igaz/hamis jelző, állítás értéke</td><td>JO, VAN, A1</td></tr>
+    <tr><td>Karakter / Sztring</td><td>egy karakter / szöveg</td><td>C, NEV</td></tr>
+    <tr><td>NUM_VEKTOR, STR_VEKTOR</td><td>a segédlet generátorai által feltöltött vektor – a segédlet típusát használjuk</td><td>A, NEPTUN</td></tr>
+    <tr><td>NUM_MTX, STR_MTX</td><td>a segédlet által feltöltött mátrix</td><td>A</td></tr>
+    <tr><td>STR_ELEM</td><td>egy sztring a vektorból/mátrixból (pl. csere segédváltozója)</td><td>CS</td></tr>
+    <tr><td>Saját rekord</td><td>összetartozó, különböző típusú adatok (Típus: alatt deklarálod)</td><td>HALLGATO</td></tr></table></div>
+  <h3>Jelleg – három kérdés</h3>
+  <div class="flow">
+    <div class="q"><b>Kívülről kapja az értékét?</b><span>(Be: utasítással, vagy egy szubrutin bemenő paramétere)</span><em>→ I</em></div>
+    <div class="q"><b>Ez az, amit a végén kiírsz / visszaadsz?</b><span>(a feladat eredménye)</span><em>→ O</em></div>
+    <div class="q"><b>Számolás közben használod?</b><span>(ciklusváltozó, számláló, csere-változó, generált tömb)</span><em>→ M</em></div>
+  </div>
+  <p>Ha egy változóra több igaz, mindet írd: a számláló, amit a végén ki is írsz, <code>M,O</code>. A segédlettel generált tömb a programon belül jön létre, ezért <code>M</code> (nem a felhasználó adja meg).</p>
+  <h3>Konstansok és saját típusok helye</h3>
+  <p>A vizsga szabálya: a saját konstansokat/típusokat ugyanabba a mezőbe, a táblázat <b>elé</b> írd.</p>
+  ${codeBlock('Konstans:\n\nN 50\nPI 3.1415\n\nTípus:\n\nHALLGATO Rekord\n  NEPTUN STR_ELEM\n  JEGY Egész', 'a táblázat elé')}
+  <div class="callout"><span class="ci">${I.alert}</span><div><b>Mi NEM kerül a táblázatodba?</b> A segédlet saját konstansai és típusai (NMAX_NUM_1D, NUM_VEKTOR…) és a szubrutinok belső változói (pl. a NUM_VEKT_GEN-en belüli DB, I). Azokat nem te deklarálod – te csak használod a típust.</div></div></section>
+
+  <section id="s-kod"><div class="section-title"><h3>4. Az algoritmus írása részletesen</h3></div>
+  <div class="rules">
+    <div><code>X &lt;- 5</code><span><b>Értékadás.</b> Jobb oldal kiszámolódik, és bekerül a bal oldali változóba. A jegyzetben ← nyíl, gépen <code>&lt;-</code>.</span></div>
+    <div><code>if A = B</code><span><b>Összehasonlítás</b> egyetlen <code>=</code> jellel (nem ==). Nem egyenlő: <code>&lt;&gt;</code>.</span></div>
+    <div><code>for I &lt;- 1, N</code><span><b>Számlálós ciklus</b>: I = 1, 2, …, N. Visszafelé: <code>for J &lt;- N, 1, -1</code>.</span></div>
+    <div><code>while FELT</code><span><b>Elöltesztelő ciklus</b>: addig ismétel, amíg a feltétel igaz. Ha kezdetben hamis, egyszer sem fut.</span></div>
+    <div><code>if … / else</code><span><b>Elágazás.</b> Az else ugyanolyan beljebb kezdődik, mint a hozzá tartozó if. Több ág: <code>else if</code>.</span></div>
+    <div><code>  …</code><span><b>Behúzás = blokk.</b> Nincs „end”: ami az if/for/while alatt két szóközzel beljebb van, az tartozik hozzá. Ha visszaugrasz, vége a blokknak.</span></div>
+    <div><code>Ki: X</code><span><b>Kiírás.</b> Több dolog vesszővel: <code>Ki: "Átlag:", ATLAG</code>.</span></div>
+    <div><code>/* … */</code><span><b>Megjegyzés</b> – nem fut le, de segít (és jó benyomást kelt).</span></div>
+  </div>
+  <h3>A behúzás a legfontosabb</h3>
+  <div class="grid2">
+    <div><div class="mini-h ok">${I.check} Helyes – a kiírás a ciklus UTÁN, egyszer</div>${codeBlock('DB <- 0\nfor I <- 1, N\n  if A[I] > 10\n    DB <- DB + 1\nKi: DB')}</div>
+    <div><div class="mini-h bad">${I.cross} Hibás – a kiírás a cikluson BELÜL, N-szer</div>${codeBlock('DB <- 0\nfor I <- 1, N\n  if A[I] > 10\n    DB <- DB + 1\n  Ki: DB')}</div>
+  </div>
+  <h3>A tipikus minták (tételek)</h3>
+  <div class="tablewrap"><table class="ds prose"><tr><th>Ha a feladat ezt kéri…</th><th>…ez a minta</th><th>kezdőérték</th></tr>
+    <tr><td>„hány olyan…”</td><td>megszámlálás: <code>DB &lt;- DB + 1</code></td><td><code>DB &lt;- 0</code></td></tr>
+    <tr><td>„összegét”</td><td>összegzés: <code>OSSZ &lt;- OSSZ + A[I]</code></td><td><code>OSSZ &lt;- 0</code></td></tr>
+    <tr><td>„átlagát”</td><td>összegzés + megszámlálás, a végén <code>OSSZ / DB</code></td><td>mindkettő 0</td></tr>
+    <tr><td>„legnagyobb / legkisebb”</td><td>maximum-/minimumkiválasztás</td><td><code>MAX &lt;- A[1]</code> (feltételesnél VAN jelző)</td></tr>
+    <tr><td>„minden számjegye…”, „van-e…”</td><td>eldöntés: while + logikai jelző</td><td><code>JO &lt;- igaz</code></td></tr>
+    <tr><td>„rendezze…”</td><td>buborékrendezés (két for, csere)</td><td>–</td></tr></table></div></section>
+
+  <section id="s-nyom"><div class="section-title"><h3>5. Hogyan fut a kód? – nyomkövetés</h3></div>
+  <p>Ha nem érted, mit csinál egy ciklus, „játszd le” papíron: írd fel a változókat oszlopokba, és minden körben írd le az új értéküket. Próbáld ki:</p>
+  <div class="card"><b>Számjegyek vizsgálata (1. feladat)</b>
+    <div class="row">Szám: <input type="number" id="trN" value="4517" style="width:110px"> Feltétel: <select id="trC"><option value="odd">minden jegye páratlan</option><option value="even">minden jegye páros</option></select></div>
+    ${codeBlock('SZ <- I\nJO <- igaz\nwhile (SZ > 0) AND JO\n  if (SZ MOD 10) MOD 2 = 0\n    JO <- hamis\n  else\n    SZ <- SZ DIV 10')}
+    <div id="trOut"></div></div>
+  <div class="card"><b>Feltételes összegzés és megszámlálás (2. feladat)</b>
+    <div class="row">NUM_VEKT_GEN(A, 8, 0, 100, SEED) – SEED: <input type="number" id="tvS" value="3" style="width:80px"> HATAR: <input type="number" id="tvH" value="50" style="width:80px"></div>
+    <div id="tvOut"></div></div>
+  <div class="card"><b>Buborékrendezés lépésenként (3. feladat)</b>
+    <div class="row">NUM_VEKT_GEN(A, 6, 1, 99, SEED) – SEED: <input type="number" id="tbS" value="5" style="width:80px"><button class="ghost" id="tbPrev">${I.prev} Vissza</button><button id="tbNext">Következő összehasonlítás ${I.next}</button></div>
+    <div id="tbOut"></div></div></section>
+
+  <section id="s-pelda"><div class="section-title"><h3>6. Közös példa – építsük fel együtt</h3></div>
+  <div class="task">A NUM_VEKT_GEN szubrutin segítségével generáljon 80 darab egész számot a [0,5000] intervallumban 2-es Seed értékkel, majd határozza meg a generált adatokra az 1000-nél nagyobb értékű adatok átlagát!</div>
+  <div class="row"><button class="ghost" id="bsPrev">${I.prev} Előző</button><button id="bsNext">Következő lépés ${I.next}</button></div>
+  <div class="card" id="bsOut"></div></section>
+
+  <section id="s-sablon"><div class="section-title"><h3>7. Sablonok – ezeket kell „kitölteni”</h3></div>
+  <div class="grid2">
+    <div><div class="mini-h">1. típus – megszámlálás intervallumon</div>${codeBlock('DB <- 0\nfor I <- TOL, IG\n  if <FELTÉTEL I-re>\n    DB <- DB + 1\nKi: DB')}</div>
+    <div><div class="mini-h">2. típus – generálás + feltételes átlag</div>${codeBlock('NUM_VEKT_GEN(A, N, TOL, IG, SEED)\nOSSZ <- 0\nDB <- 0\nfor I <- 1, N\n  if <FELTÉTEL A[I]-re>\n    OSSZ <- OSSZ + A[I]\n    DB <- DB + 1\nATLAG <- OSSZ / DB\nKi: ATLAG')}</div>
+    <div><div class="mini-h">3. típus – két vektor párhuzamosan</div>${codeBlock('NUM_VEKT_GEN(X, N, XTOL, XIG, XSEED)\nNUM_VEKT_GEN(Y, N, YTOL, YIG, YSEED)\nOSSZ <- 0\nfor I <- 1, N\n  ERT <- <KÉPLET X[I]-vel és Y[I]-vel>\n  OSSZ <- OSSZ + ERT\nATLAG <- OSSZ / N\nKi: ATLAG')}</div>
+    <div><div class="mini-h">3. típus – rendezés (buborék)</div>${codeBlock('for I <- 1, N-1\n  for J <- N, I+1, -1\n    if <J. elem előrébb való, mint a J-1.>\n      CS <- A[J]\n      A[J] <- A[J-1]\n      A[J-1] <- CS')}</div>
+  </div></section>
+
+  <section id="s-hibak"><div class="section-title"><h3>8. Gyakori hibák</h3></div>
+  <div class="errs">
+    ${[
+      ['Kimarad a kezdőérték', 'for I <- 1, N\n  OSSZ <- OSSZ + A[I]', 'OSSZ <- 0\nfor I <- 1, N\n  OSSZ <- OSSZ + A[I]'],
+      ['A nullázás a ciklusba kerül', 'for I <- 1, N\n  DB <- 0\n  if A[I] > 10\n    DB <- DB + 1', 'DB <- 0\nfor I <- 1, N\n  if A[I] > 10\n    DB <- DB + 1'],
+      ['A ciklusváltozót bontjuk szét', 'for I <- TOL, IG\n  while I > 0\n    I <- I DIV 10', 'for I <- TOL, IG\n  SZ <- I\n  while SZ > 0\n    SZ <- SZ DIV 10'],
+      ['Csere segédváltozó nélkül', 'A[J] <- A[J-1]\nA[J-1] <- A[J]', 'CS <- A[J]\nA[J] <- A[J-1]\nA[J-1] <- CS'],
+      ['Rossz paramétersorrend', 'NUM_VEKT_GEN(A, SEED, N, TOL, IG)', 'NUM_VEKT_GEN(A, N, TOL, IG, SEED)'],
+      ['Zárójel nélküli összetett feltétel', 'if I MOD 3 = 0 AND I MOD 7 <> 0', 'if (I MOD 3 = 0) AND (I MOD 7 <> 0)'],
+    ].map(([t, bad, good]) => `<div class="err"><b>${t}</b><div class="grid2"><div><div class="mini-h bad">${I.cross} Hibás</div>${codeBlock(bad)}</div><div><div class="mini-h ok">${I.check} Helyes</div>${codeBlock(good)}</div></div></div>`).join('')}
+    <ul class="plain">
+      <li>A táblázatból kimarad egy változó (pl. a ciklusváltozó, a csere segédváltozója).</li>
+      <li>Átlag típusa Egész – helyesen Valós, mert a <code>/</code> eredménye valós.</li>
+      <li>Az eredmény tizedesponttal (2903.6) – helyesen tizedesvesszővel (2903,6).</li>
+      <li>Mátrixrendezésnél csak a rendezési oszlop elemeit cseréljük – a teljes sort kell.</li>
+    </ul>
+  </div></section>
+  <div class="callout blue"><span class="ci">${I.quiz}</span><div>Ha végigértél, csináld meg a <a href="#kviz">gyorstesztet</a> – 16 kérdés a táblázatról és a kódról, azonnali magyarázattal.</div></div>`;
+
+function irasInit(sub) {
+  /* számjegy-nyomkövetés */
+  const tr = () => {
+    const n = Math.abs(parseInt($('#trN').value) || 0), c = $('#trC').value; if (!n) { $('#trOut').innerHTML = ''; return; }
+    const { rows, jo } = traceDigits(n, c);
+    $('#trOut').innerHTML = `<div class="tablewrap"><table class="ds"><tr><th>kör</th><th>SZ</th><th>SZ MOD 10</th><th>MOD 2</th><th>JO</th><th>új SZ</th></tr>${rows.map((r, i) => `<tr><td>${i + 1}.</td>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</table></div>
+      <p>A while ${jo ? 'azért állt le, mert SZ = 0 lett (elfogytak a jegyek), JO igaz maradt' : 'azért állt le, mert JO hamis lett'} → a ${n} <b>${jo ? 'megfelel, DB nő' : 'nem felel meg'}</b>.</p>`;
+  };
+  $('#trN').oninput = tr; $('#trC').onchange = tr; tr();
+  /* feltételes összegzés */
+  const tv = () => {
+    const a = A.NUM_VEKT_GEN(8, 0, 100, +$('#tvS').value || 1), h = +$('#tvH').value || 0; let o = 0, d = 0;
+    const rows = a.map((x, i) => { const ok = x > h; if (ok) { o += x; d++; } return `<tr class="${ok ? 't' : ''}"><td>${i + 1}</td><td>${x}</td><td>${ok ? 'igaz' : 'hamis'}</td><td>${o}</td><td>${d}</td></tr>`; });
+    $('#tvOut').innerHTML = `${codeBlock(`for I <- 1, N\n  if A[I] > HATAR\n    OSSZ <- OSSZ + A[I]\n    DB <- DB + 1`)}<div class="tablewrap"><table class="ds"><tr><th>I</th><th>A[I]</th><th>A[I] > ${h}?</th><th>OSSZ</th><th>DB</th></tr>${rows.join('')}</table></div><p>A ciklus után: ATLAG = ${o} / ${d} = <b>${d ? A.fmt1(o / d) : '–'}</b></p>`;
+  };
+  $('#tvS').oninput = tv; $('#tvH').oninput = tv; tv();
+  /* buborék */
+  let bs = [], bk = 0;
+  const bInit = () => {
+    const a = A.NUM_VEKT_GEN(6, 1, 99, +$('#tbS').value || 1).slice(); bs = [{ a: a.slice(), i: 0, j: -1, sw: false }];
+    for (let i = 0; i < 5; i++) for (let j = 5; j > i; j--) { const sw = a[j] < a[j - 1]; if (sw) [a[j], a[j - 1]] = [a[j - 1], a[j]]; bs.push({ a: a.slice(), i, j, sw }); }
+    bk = 0; bDraw();
+  };
+  const bDraw = () => {
+    const s = bs[bk];
+    $('#tbOut').innerHTML = `<div class="bubble">${s.a.map((x, k) => `<span class="${k === s.j || k === s.j - 1 ? (s.sw ? 'sw' : 'cmp') : ''}${k < s.i ? ' fix' : ''}"><i>${k + 1}</i>${x}</span>`).join('')}</div>
+      <p class="status">${bk === 0 ? 'Kezdőállapot: a generált 6 szám.' : `I = ${s.i + 1}, J = ${s.j + 1}: A[${s.j + 1}] &lt; A[${s.j}]? ${s.sw ? '<b>igen → csere</b>' : 'nem → nincs csere'}.` + (s.j === s.i + 1 ? ` Ezzel az ${s.i + 1}. hely végleges.` : '')} <span class="hint">(${bk}/${bs.length - 1})</span></p>`;
+  };
+  $('#tbS').oninput = bInit; $('#tbNext').onclick = () => { if (bk < bs.length - 1) { bk++; bDraw(); } }; $('#tbPrev').onclick = () => { if (bk > 0) { bk--; bDraw(); } }; bInit();
+  /* közös példa */
+  let k = 0; const bsd = () => { $('#bsOut').innerHTML = buildStageView(k); $('#bsPrev').disabled = k === 0; $('#bsNext').disabled = k === BUILD_STAGES.length - 1; };
+  $('#bsNext').onclick = () => { k++; bsd(); }; $('#bsPrev').onclick = () => { k--; bsd(); }; bsd();
+  if (sub) { const el = document.getElementById('s-' + sub); if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }
+}
+
+/* ---------- gyorsteszt ---------- */
+const QUIZ = [
+  ['Milyen típusú legyen az ATLAG változó, ha ATLAG <- OSSZ / DB?', ['Egész', 'Valós', 'Logikai', 'NUM_VEKTOR'], 1, 'A / osztás eredménye mindig valós, akkor is, ha két egészet osztunk.'],
+  ['A NUM_VEKT_GEN-nel feltöltött A tömb típusa a táblázatban:', ['Egydimenziós egész tömb[100] – újra kell deklarálni', 'NUM_VEKTOR', 'Egész', 'STR_VEKTOR'], 1, 'A segédlet már definiálja a NUM_VEKTOR típust, csak hivatkozni kell rá.'],
+  ['Mi a ciklusváltozó (I) jellege?', ['I', 'O', 'M', 'M,O'], 2, 'Csak a számoláshoz kell, nem bemenet és nem eredmény → munkaváltozó.'],
+  ['A DB számlálót a végén kiírjuk (Ki: DB). Mi a jellege?', ['M', 'O', 'M,O', 'I,O'], 2, 'Közben számolunk vele (M), és ez az eredmény (O).'],
+  ['Mennyi 4567 MOD 10?', ['456', '7', '4', '45'], 1, 'A 10-zel való osztás maradéka az utolsó számjegy.'],
+  ['Mennyi 4567 DIV 10?', ['456', '456,7', '7', '4560'], 0, 'Egészosztás: levágja az utolsó számjegyet.'],
+  ['Hogyan kapjuk meg egy szám tízes helyi értékén álló jegyét?', ['I MOD 10', 'I DIV 10', '(I DIV 10) MOD 10', '(I MOD 10) DIV 10'], 2, 'Előbb levágjuk az egyeseket (DIV 10), majd vesszük az utolsó jegyet (MOD 10). Pl. 457 → 45 → 5.'],
+  ['Hova kerül a DB <- 0?', ['A ciklus belsejébe', 'A ciklus elé', 'A ciklus után', 'Mindegy'], 1, 'Ha a ciklusba kerülne, minden körben lenullázódna.'],
+  ['„Pontosan az egyik állítás igaz” – melyik feltétel?', ['A1 AND A2', 'A1 OR A2', 'A1 <> A2', 'NOT A1'], 2, 'Két logikai érték pontosan akkor különböző, ha az egyik igaz és a másik hamis.'],
+  ['„Legalább az egyik igaz” – melyik?', ['A1 OR A2', 'A1 AND A2', 'A1 <> A2', 'A1 = A2'], 0, 'Az OR akkor is igaz, ha mindkettő igaz.'],
+  ['A buborékrendezés belső ciklusa a gyakorlatokban:', ['for J <- 1, N', 'for J <- N, I+1, -1', 'for J <- I, N, -1', 'while J > 0'], 1, 'Visszafelé megy a végéről az I+1. elemig, −1 lépésközzel.'],
+  ['A NUM_VEKT_GEN paramétereinek sorrendje:', ['(A, SEED, N, TOL, IG)', '(N, A, TOL, IG, SEED)', '(A, N, TOL, IG, SEED)', '(A, TOL, IG, N, SEED)'], 2, 'Tömb, darab, alsó határ, felső határ, Seed – lásd a segédletet.'],
+  ['Hova írod a saját konstansaidat (pl. HATAR 1000)?', ['Az algoritmus végére', 'A táblázat elé, ugyanabba a mezőbe', 'Sehova, elég fejben', 'A Segedszubrutinok.txt-be'], 1, 'A vizsga szabálya: saját konstansok/típusok a táblázat mezőjébe, a táblázat elé.'],
+  ['Miért kell SZ <- I a számjegyek vizsgálatakor?', ['Mert a SZ gyorsabb', 'Mert az I ciklusváltozót nem szabad elrontani', 'Mert I valós', 'Nem kell'], 1, 'A számjegyekre bontás 0-ig „lebontja” a számot; ha ezt I-vel tennénk, elromlana a for ciklus.'],
+  ['Mátrix sorainak rendezésekor mit cserélünk?', ['Csak a rendezési oszlop két elemét', 'A teljes két sort (minden oszlopot)', 'Csak az első oszlopot', 'Semmit, elég kiírni'], 1, 'A sorok egyben mozognak – különben összekeverednének az adatok.'],
+  ['Két összetartozó tömb (NEPTUN, JEGY) rendezésekor:', ['Elég a JEGY-et rendezni', 'Mindkét tömbben ugyanazt a cserét kell végrehajtani', 'Elég a NEPTUN-t', 'Külön-külön rendezzük'], 1, 'Csak így marad együtt a hallgató kódja és jegye (vagy használj rekordot/indextáblát).'],
+];
+PAGES.kviz = () => `<span class="eyebrow">Önellenőrzés</span><h2>Gyorsteszt: táblázat és kód</h2><p class="lead">${QUIZ.length} kérdés. Kattints a válaszra – azonnal látod, jó-e, és miért.</p>
+  <div class="row"><span class="pill" id="qzScore">0 / ${QUIZ.length}</span><button class="ghost" id="qzReset">Újrakezdés</button></div>
+  <div id="qz">${QUIZ.map((q, i) => `<div class="card qz" data-i="${i}"><div class="qz-q"><span class="num">${i + 1}</span><b>${esc(q[0])}</b></div><div class="qz-o">${q[1].map((o, j) => `<button class="opt" data-j="${j}">${esc(o)}</button>`).join('')}</div><div class="qz-e"></div></div>`).join('')}</div>`;
+function kvizInit() {
+  let score = 0, answered = 0;
+  $('#qz').addEventListener('click', e => {
+    const b = e.target.closest('.opt'); if (!b) return; const card = b.closest('.qz'); if (card.dataset.done) return;
+    const q = QUIZ[+card.dataset.i], j = +b.dataset.j, ok = j === q[2];
+    card.dataset.done = 1; answered++; if (ok) score++;
+    card.querySelectorAll('.opt').forEach((o, k) => { if (k === q[2]) o.classList.add('right'); else if (k === j) o.classList.add('wrong'); o.disabled = true; });
+    card.querySelector('.qz-e').innerHTML = `<span class="fb ${ok ? 'ok' : 'bad'}">${ok ? I.check + ' Helyes' : I.cross + ' Nem ez'}</span> ${q[3]}`;
+    $('#qzScore').textContent = `${score} / ${QUIZ.length}` + (answered === QUIZ.length ? ' – kész!' : '');
+  });
+  $('#qzReset').onclick = () => route();
+}
+
+
 /* ---------- router ---------- */
 const NAV = [
-  ['Áttekintés'], ['home', 'Kezdőlap', '⌂'],
+  ['Áttekintés'], ['home', 'Kezdőlap', I.home],
   ['Vizsgafeladatok'], ['f1', 'Megszámlálás', '1', 1], ['f2', 'Generált vektor', '2', 2], ['f3', 'Összetett feldolgozás', '3', 3], ['f4', 'Fa és huszár', '4', 4],
-  ['Segédanyagok'], ['seged', 'Segédszubrutinok', 'S'], ['labor', 'Generátor-labor', '⚗'], ['pszeudo', 'Pszeudokód-puska', '{}'],
-  ['Önellenőrzés'], ['proba', 'Próbavizsga', '⏱'],
+  ['Segédanyagok'], ['iras', 'Táblázat és kód írása', I.pen], ['seged', 'Segédszubrutinok', I.file], ['labor', 'Generátor-labor', I.flask], ['pszeudo', 'Pszeudokód-puska', I.braces],
+  ['Önellenőrzés'], ['kviz', 'Gyorsteszt', I.quiz], ['proba', 'Próbavizsga', I.clock],
 ];
 function buildNav() {
   $('nav.side').innerHTML = NAV.map(n => n.length === 1 ? `<div class="grp">${n[0]}</div>` :
@@ -603,18 +884,21 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => { let
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-copy]'); if (!b) return;
   const txt = b.closest('.codewrap').querySelector('pre').innerText;
-  (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => { b.textContent = 'Másolva ✓'; setTimeout(() => b.textContent = 'Másolás', 1400); }).catch(() => { b.textContent = 'Jelöld ki és másold'; });
+  (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => { b.innerHTML = I.check + ' Másolva'; setTimeout(() => b.innerHTML = I.copy + ' Másolás', 1400); }).catch(() => { b.textContent = 'Jelöld ki és másold'; });
 });
 function route() {
-  const p = (location.hash || '#home').slice(1);
+  const [p, sub] = (location.hash || '#home').slice(1).split('/');
   const main = $('main'); main.innerHTML = '';
   clearInterval(pvTimer);
   if (/^f[1-4]$/.test(p)) main.appendChild(groupPage(+p[1]));
   else main.innerHTML = (PAGES[p] || PAGES.home)();
   if (p === 'labor') laborInit();
   if (p === 'proba') probaInit();
-  document.querySelectorAll('nav.side a').forEach(a => a.classList.toggle('on', a.dataset.p === p || (!PAGES[p] && !/^f/.test(p) && a.dataset.p === 'home')));
-  closeNav(); updateProgress(); window.scrollTo(0, 0);
+  if (p === 'iras') irasInit(sub);
+  if (p === 'kviz') kvizInit();
+  const known = PAGES[p] || /^f[1-4]$/.test(p);
+  document.querySelectorAll('nav.side a[data-p]').forEach(a => a.classList.toggle('on', a.dataset.p === p || (!known && a.dataset.p === 'home')));
+  closeNav(); updateProgress(); if (!sub) window.scrollTo(0, 0);
 }
 function closeNav() { $('nav.side').classList.remove('open'); $('#scrim').classList.remove('open'); }
 buildNav(); window.addEventListener('hashchange', route); route();

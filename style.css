@@ -62,7 +62,7 @@ nav.side a.on .ic{background:linear-gradient(135deg,var(--accent),var(--accent2)
 nav.side .foot{margin:22px 12px 0;font-size:12px;color:var(--muted);line-height:1.5}
 nav.side .foot a{display:inline;padding:0;margin:0;font-size:12px;color:var(--accent);font-weight:600;text-decoration:underline}
 nav.side .foot a:hover{background:none}
-main{padding:34px clamp(16px,4vw,56px) 100px;max-width:1080px;width:100%;animation:fade .25s ease}
+main{min-width:0;padding:34px clamp(16px,4vw,56px) 100px;max-width:1080px;width:100%;animation:fade .25s ease}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
 /* ============ Tipográfia ============ */
@@ -148,7 +148,7 @@ ol.steps li.hidden{display:none}
 /* ============ Űrlapok, gombok ============ */
 .row{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin:12px 0}
 button,.btn{font:600 14.5px var(--font);border:1px solid transparent;background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 70%,var(--accent2)));color:#fff;border-radius:10px;padding:8px 15px;cursor:pointer;transition:transform .1s,box-shadow .15s,filter .15s;box-shadow:0 4px 14px -6px var(--accent)}
-:root[data-theme=dark] button:not(.ghost):not(.iconbtn):not(.copy){color:#0b0e16}
+:root[data-theme=dark] button:not(.ghost):not(.iconbtn):not(.copy):not(.opt){color:#0b0e16}
 button:hover{filter:brightness(1.07);box-shadow:0 6px 18px -6px var(--accent)}
 button:active{transform:translateY(1px)}
 button.ghost{background:var(--panel);color:var(--ink);border-color:var(--line2);box-shadow:none}
@@ -175,8 +175,9 @@ table.mini{border-collapse:collapse;font-family:var(--mono);font-size:12.5px;wid
 table.mini td,table.mini th{border-bottom:1px solid var(--line);padding:5px 10px;white-space:pre;text-align:left}
 table.mini th{position:sticky;top:0;background:var(--panel2);color:var(--muted);font-weight:700;z-index:1}
 table.mini td.c{background:var(--warn-soft)} table.mini td.t,tr.t td{background:var(--ok-soft);color:var(--ok);font-weight:700}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-@media (max-width:880px){.grid2{grid-template-columns:1fr}}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.grid2>*{min-width:0}
+@media (max-width:880px){.grid2{grid-template-columns:minmax(0,1fr)}}
 
 /* ============ Fa ============ */
 svg.tree{width:100%;height:auto;max-height:400px;background:
@@ -214,10 +215,97 @@ svg.tree line{stroke:var(--line2);stroke-width:2}
 .score{font-size:20px;font-weight:800}
 .timer{font:800 17px var(--mono);padding:5px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
 
+/* ============ Ikonok ============ */
+svg.i{width:18px;height:18px;flex:none;vertical-align:-3.5px}
+button svg.i,.btn svg.i{width:16px;height:16px;margin:0 1px}
+details>summary svg.i{color:var(--accent);width:18px;height:18px}
+.fb svg.i,.badge svg.i{width:14px;height:14px;vertical-align:-2px}
+.copy svg.i{width:13px;height:13px;vertical-align:-2px}
+button.icon{padding:8px 10px}
+.callout .ci{color:var(--warn);display:flex}
+.callout.blue .ci{color:var(--accent)}
+.callout .ci svg.i{width:22px;height:22px}
+nav.side a .ic svg.i{width:15px;height:15px}
+.toc a .ic svg.i{width:18px;height:18px}
+.timer svg.i{vertical-align:-3px}
+a.dl{display:inline-flex;align-items:center;gap:6px;font-weight:650}
+a.btn{display:inline-flex;align-items:center;gap:6px}
+
+/* ============ Kiemelt kártya a kezdőlapon ============ */
+a.feature{display:flex;align-items:center;gap:16px;text-decoration:none;color:var(--ink);padding:18px 20px;margin:0 0 14px;border-radius:var(--radius);border:1px solid var(--accent-line);
+  background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 10%,var(--panel)),color-mix(in srgb,var(--accent2) 8%,var(--panel)));box-shadow:var(--shadow);transition:transform .15s,box-shadow .15s}
+a.feature:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
+a.feature .ic{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;flex:none;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+a.feature .ic svg.i{width:22px;height:22px}
+a.feature b{display:block;font-size:16.5px;margin-bottom:3px}
+a.feature span{font-size:14px;color:var(--muted)}
+a.feature>svg.i{color:var(--accent);margin-left:auto;width:22px;height:22px}
+
+/* ============ Soronkénti magyarázat ============ */
+.lines{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:8px 0}
+.ln{display:grid;grid-template-columns:minmax(220px,42%) 1fr;border-bottom:1px solid var(--line)}
+.ln:last-child{border-bottom:0}
+.ln .lc{margin:0;padding:8px 12px;background:var(--code);color:var(--code-ink);font:13px/1.55 var(--mono);white-space:pre-wrap;word-break:break-word;display:flex;align-items:flex-start}
+.ln .lc .indent{display:inline-block;width:14px;align-self:stretch;border-left:2px solid #2b3347;margin-right:4px;flex:none}
+.ln .lc .kw{color:#82aaff;font-weight:600}.ln .lc .cm{color:#6c7891;font-style:italic}.ln .lc .st{color:#a6e3a1}.ln .lc .nu{color:#fab387}.ln .lc .fn{color:#d6a6ff}
+.ln .ln-note{padding:8px 14px;font-size:14px;line-height:1.5;background:var(--panel)}
+.ln:hover .ln-note{background:var(--panel2)}
+.hint{font-size:13px;color:var(--muted);margin:8px 0}
+.why{margin:12px 0 2px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.why-h{padding:8px 12px;background:var(--panel2);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.why-r{display:grid;grid-template-columns:90px 1fr;gap:10px;padding:8px 12px;border-top:1px solid var(--line);font-size:14px;align-items:start}
+.why-r code{justify-self:start}
+
+/* ============ Útmutató oldal ============ */
+.subnav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;position:sticky;top:60px;z-index:5;padding:10px 0;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px)}
+.subnav a{font-size:13px;font-weight:650;text-decoration:none;color:var(--muted);padding:5px 11px;border-radius:99px;border:1px solid var(--line);background:var(--panel)}
+.subnav a:hover{color:var(--accent);border-color:var(--accent-line)}
+section{scroll-margin-top:120px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.card.mini{margin:0;padding:16px}
+.card.mini p{margin:6px 0 0;font-size:14px;color:var(--muted)}
+.num{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font:800 13px var(--mono);margin-right:8px;flex:none}
+.defs{display:grid;gap:8px;margin:10px 0}
+.defs>div,.rules>div{display:grid;grid-template-columns:150px 1fr;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);align-items:start}
+.rules{display:grid;gap:8px;margin:10px 0}
+.rules>div{grid-template-columns:170px 1fr}
+.rules code{justify-self:start;white-space:nowrap}
+.flow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+.flow .q{padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);display:flex;flex-direction:column;gap:4px}
+.flow .q span{font-size:13px;color:var(--muted)}
+.flow .q em{font-style:normal;font:800 18px var(--mono);color:var(--accent);margin-top:auto}
+.mini-h{font-size:12.5px;font-weight:700;color:var(--muted);margin:10px 0 4px;display:flex;align-items:center;gap:6px;text-transform:uppercase;letter-spacing:.04em}
+.mini-h.ok{color:var(--ok)}.mini-h.bad{color:var(--bad)}
+.err{border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin:10px 0;background:var(--panel)}
+.err .grid2{gap:12px}
+ul.plain{margin:14px 0;padding-left:20px}ul.plain li{margin:6px 0}
+.stage-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:16px}
+pre.code .cl{display:inline-block;width:100%;border-radius:4px}
+pre.code .cl.new{background:color-mix(in srgb,#4fd08f 18%,transparent);box-shadow:-6px 0 0 color-mix(in srgb,#4fd08f 18%,transparent)}
+.bubble{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.bubble span{position:relative;width:56px;height:56px;display:grid;place-items:center;border-radius:12px;border:1px solid var(--line2);background:var(--panel);font:800 18px var(--mono);transition:.2s}
+.bubble span i{position:absolute;top:3px;left:6px;font:600 10px var(--mono);color:var(--muted);font-style:normal}
+.bubble span.cmp{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.bubble span.sw{border-color:var(--warn);background:var(--warn-soft);color:var(--warn)}
+.bubble span.fix{background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+
+/* ============ Gyorsteszt ============ */
+.qz{padding:16px 18px}
+.qz-q{display:flex;align-items:flex-start;gap:4px;margin-bottom:10px}
+.qz-o{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button.opt{background:var(--panel);color:var(--ink);border:1px solid var(--line2);box-shadow:none;text-align:left;font-weight:550;font-family:var(--mono);font-size:13.5px;padding:10px 12px}
+button.opt:hover{border-color:var(--accent);background:var(--accent-soft);filter:none}
+:root[data-theme=dark] button.opt{color:var(--ink)}
+button.opt.right{border-color:var(--ok);background:var(--ok-soft);color:var(--ok);opacity:1}
+button.opt.wrong{border-color:var(--bad);background:var(--bad-soft);color:var(--bad);opacity:1}
+button.opt:disabled{cursor:default}
+.qz-e{margin-top:10px;font-size:14.5px}
+.qz-e:empty{display:none}
+
 /* ============ Mobil ============ */
 .scrim{display:none}
 @media (max-width:860px){
-  .layout{grid-template-columns:1fr}
+  .layout{grid-template-columns:minmax(0,1fr)}
   #menuBtn{display:grid}
   .progress .bar{width:70px}
   .brand .sub{display:none}
@@ -230,5 +318,42 @@ svg.tree line{stroke:var(--line2);stroke-width:2}
   .board div{width:46px;height:46px}
   .board input{width:36px}
 }
-@media (max-width:420px){ .progress{display:none} .board div{width:40px;height:40px} .board input{width:32px;height:30px;font-size:13px} }
+@media (max-width:700px){
+  main{padding:22px 14px 80px}
+  h2{font-size:24px}
+  .three,.flow{grid-template-columns:1fr}
+  .defs>div,.rules>div{grid-template-columns:1fr;gap:4px}
+  .ln{grid-template-columns:1fr}
+  .ln .ln-note{padding:6px 12px 10px}
+  .why-r{grid-template-columns:1fr;gap:3px}
+  .qz-o{grid-template-columns:1fr}
+  .answerbar label{width:100%;display:flex;flex-direction:column;gap:4px}
+  .answerbar input.ans{width:100%}
+  .answerbar button{flex:1}
+  .kids{grid-template-columns:1fr}
+  .card{padding:16px 14px;border-radius:14px}
+  details>.body{padding:2px 10px 12px}
+  details>summary{padding:12px}
+  ol.steps li{padding:11px 12px 11px 46px}
+  ol.steps li::before{left:12px}
+  .task{padding:14px 14px 14px 16px;font-size:15px}
+  a.feature{align-items:flex-start;padding:16px}
+  a.feature>svg.i{display:none}
+  .toc{grid-template-columns:1fr 1fr}
+  .toc a{padding:13px}
+  .toc a span{font-size:12.5px}
+  .row button{flex:0 0 auto}
+  pre.code{font-size:12.5px;padding:12px}
+  .subnav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .subnav a{white-space:nowrap}
+  .hero .stats{grid-template-columns:1fr 1fr}
+  .grid2 .board{max-width:100%}
+}
+@media (max-width:420px){ .toc{grid-template-columns:1fr} .progress{display:none} .board div{width:40px;height:40px} .board input{width:32px;height:30px;font-size:13px} }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.codewrap,.tablewrap,.scroll,.lines{max-width:100%}
+.row>*{max-width:100%}
+table.ds.prose td:nth-child(n){font-family:var(--font);font-size:14px}
+pre,code,.ln .lc,.answer,input.ans{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+body,button,input,select{font-feature-settings:"calt" 0,"liga" 0}
