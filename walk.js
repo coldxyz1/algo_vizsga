@@ -64,7 +64,7 @@ function buildWalk(t, segP) {
   consts.forEach((c, i) => {
     st.nConst = i + 1;
     const [nm, val] = [c.split(' ')[0], c.slice(c.indexOf(' ') + 1)];
-    push({ title: `Konstans: ${nm}`, type: c, body: `Írd be új sorba, <b>a sor elején</b> (behúzás nélkül): <code>${esc(c)}</code><br><br><b>${nm}</b> = ${CONST_WHY[nm] || 'a feladatból vett érték'}. A név és az érték között <b>egy szóköz</b> van, egyenlőségjel nem kell.${nm === 'TSEED' || /SEED$/.test(nm) ? ' Miért nem csak „SEED”? Mert a segédlet szubrutinjainak van <code>SEED</code> nevű paramétere, és a PszKodIDE-ben egy név csak egyszer szerepelhet.' : ''}`, see: `A Konstansok fülön ${i + 1}. saját sorként: ${esc(c)}` });
+    push({ title: `Konstans: ${nm}`, type: c, body: `Írd be új sorba, <b>a sor elején</b> (behúzás nélkül): <code>${esc(c)}</code><br><br><b>${nm}</b> = ${CONST_WHY[nm] || 'a feladatból vett érték'}. A név és az érték között <b>egy szóköz</b> van, egyenlőségjel nem kell.${/SEED$/.test(nm) ? ` A Főprogram hívásába pontosan ezt a nevet írd: <code>${nm}</code>. A segédlet lapján a <code>SEED</code> név a szubrutin saját paramétere.` : ''}`, see: `A Konstansok fülön ${i + 1}. saját sorként: ${esc(c)}` });
   });
   }
   if (t.types) {

@@ -255,7 +255,7 @@ else
   return {
     type: 't2', title: '2. feladat – generált vektor feldolgozása',
     text: `A NUM_VEKT_GEN szubrutin segítségével generáljon ${p.n} darab egész számot a [${p.tol},${p.ig}] intervallumban ${p.seed}-${sfx(p.seed)} Seed értékkel, majd határozza meg a generált adatokra a ${p.thr}-${p.thr % 1000 === 0 ? 'nél' : 'nál'} ${rel} értékű adatok ${AGG[p.agg].word}!` + (p.agg === 'avg' ? '<br><br><span class="tag red">FONTOS</span> Az eredményt egy tizedesjegyre kerekítve adja meg!' : ''),
-    consts: `DARAB ${p.n}\nALSO ${p.tol}\nFELSO ${p.ig}\nMAG ${p.seed}\nHATAR ${p.thr}`,
+    consts: `DARAB ${p.n}\nALSO ${p.tol}\nFELSO ${p.ig}\nTSEED ${p.seed}\nHATAR ${p.thr}`,
     seged: true, table, code,
     steps: [
       `<b>Generálás a segédletből:</b> a NUM_VEKT_GEN fejléce <code>NUM_VEKT_GEN(A,N,TOL,IG,SEED)</code> – ezek a <i>szubrutin saját</i> paraméternevei. Mi a saját neveinkkel hívjuk: <code>NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, TSEED)</code>. A sorrend a fontos: tömb, darab, alsó határ, felső határ, Seed. A <code>NUM_VEKTOR</code> típus a segédletben már létezik.`,
@@ -287,7 +287,7 @@ function buildCircles(p) {
     type: 't3', title: '3. feladat – körcikkek',
     text: `A NUM_VEKT_GEN szubrutin segítségével generáljon ${p.n} db körcikket úgy, hogy a körcikkek sugarai az [${p.rtol},${p.rig}] intervallumba, a körcikkek középponti szögei pedig az [${p.stol},${p.sig}] intervallumba essenek (azaz a szögek fokban adottak)! A sugarakat ${p.rseed}-${sfx(p.rseed)}, a szögeket ${p.sseed}-${sfx(p.sseed)} Seed értékkel generálja! Határozza meg a körcikkek ${word} átlagát!<br><br><span class="tag red">FONTOS</span> A számoláshoz szükséges Pi érték 3.1415 legyen! Az eredményt egy tizedesjegyre kerekítve adja meg!` +
       (isArea ? '' : '<br><span class="tag">SEGÍTSÉG</span> A körcikk kerületének meghatározásához először számítsa ki a teljes kör kerületét (2·r·PI)! Ezután arányosítással határozza meg a körív hosszát, figyelembe véve, hogy a teljes körhöz 360 fok tartozik! A körív hosszához adja hozzá a sugarakat is!'),
-    consts: `DARAB ${p.n}\nPI 3.1415\nRALSO ${p.rtol}\nRFELSO ${p.rig}\nRMAG ${p.rseed}\nSZALSO ${p.stol}\nSZFELSO ${p.sig}\nSZMAG ${p.sseed}`,
+    consts: `DARAB ${p.n}\nPI 3.1415\nRALSO ${p.rtol}\nRFELSO ${p.rig}\nRSEED ${p.rseed}\nSZALSO ${p.stol}\nSZFELSO ${p.sig}\nSZSEED ${p.sseed}`,
     seged: true,
     table: [
       ['A körcikkek sugarai', 'R', 'NUM_VEKTOR', 'M'],
@@ -340,7 +340,7 @@ function buildMatrix(p) {
   return {
     type: 't3', title: '3. feladat – sztringmátrix rendezése',
     text: `A STR_MTX_GEN szubrutin segítségével generáljon egy ${p.n} soros és ${p.m} oszlopos, ${p.len} karakter hosszú sztringeket tartalmazó mátrixot ${p.seed}-${sfx(p.seed)} Seed értékkel, majd rendezze a mátrix sorait a ${p.col}. oszlop szerint ${p.dir === 'asc' ? 'növekvő' : 'csökkenő'} sorrendbe! Adja meg az első ${p.k} db karakterét annak a sztringnek, amelyik az így előállt mátrix ${p.row}. sorának ${p.ocol}. oszlopába került!`,
-    consts: `SOROK ${p.n}\nOSZLOPOK ${p.m}\nSZHOSSZ ${p.len}\nMAG ${p.seed}\nRENDOSZ ${p.col}`,
+    consts: `SOROK ${p.n}\nOSZLOPOK ${p.m}\nSZHOSSZ ${p.len}\nTSEED ${p.seed}\nRENDOSZ ${p.col}`,
     seged: true,
     table: [
       ['A generált mátrix', 'T', 'STR_MTX', 'M'],
@@ -387,7 +387,7 @@ function buildNeptun(p) {
   return {
     type: 't3', title: '3. feladat – rendezés két kulcs szerint (Neptun)',
     text: `Egy hallgatói nyilvántartásban ${p.n} hallgató szerepel. Mindenkinek két adata van, az egyik a Neptun kód, a másik egy érdemjegy. Az adatokat véletlenszerűen generáljuk. A Neptun kódokat a STR_VEKT_GEN szubrutinnal (${p.n} db, ${p.len} karakter hosszú sztring, ${p.nseed}-${sfx(p.nseed)} Seed értékkel), az érdemjegyeket a NUM_VEKT_GEN szubrutinnal (${p.n} db egész szám 1-től 5-ig, ${p.jseed}-${sfx(p.jseed)} Seed értékkel)! A generált adatokat összetartozóknak tekintve (azaz pl. a tömbök első elemei az első hallgató két adata), készítsen olyan rendezett listát, amely az érdemjegyek szerint csökkenő, azon belül (azaz azonos jegyek esetén) pedig Neptun kódok szerint növekvő! Adja meg az így keletkezett lista ${p.pos}. helyére került hallgató Neptun kódját!`,
-    consts: `DARAB ${p.n}\nKODHOSSZ ${p.len}\nKODMAG ${p.nseed}\nJEGYALSO 1\nJEGYFELSO 5\nJEGYMAG ${p.jseed}\nHELY ${p.pos}`,
+    consts: `DARAB ${p.n}\nKODHOSSZ ${p.len}\nNSEED ${p.nseed}\nJEGYALSO 1\nJEGYFELSO 5\nJSEED ${p.jseed}\nHELY ${p.pos}`,
     seged: true,
     table: [
       ['A hallgatók Neptun kódjai', 'NEPTUN', 'STR_VEKTOR', 'M,O'],
@@ -557,7 +557,7 @@ function buildLetterCount(p) {
   return {
     type: 't3', title: '3. feladat – karakterek számolása a sztringmátrixban',
     text: `A STR_MTX_GEN szubrutin segítségével generáljon egy ${p.n} soros és ${p.m} oszlopos, ${p.len} karakter hosszú sztringeket tartalmazó mátrixot ${p.seed}-${sfx(p.seed)} Seed értékkel, majd számolja meg soronként a(z) ${cls.text}! Adja meg, hogy abban a sorban, amelyikben a ${isMin ? 'legkevesebb' : 'legtöbb'} van, hány ilyen karakter található!`,
-    consts: `SOROK ${p.n}\nOSZLOPOK ${p.m}\nSZHOSSZ ${p.len}\nMAG ${p.seed}`,
+    consts: `SOROK ${p.n}\nOSZLOPOK ${p.m}\nSZHOSSZ ${p.len}\nTSEED ${p.seed}`,
     seged: true,
     table: [
       ['A generált mátrix', 'T', 'STR_MTX', 'M'],

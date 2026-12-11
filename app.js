@@ -505,6 +505,7 @@ PAGES.home = () => {
   </section>
   <a class="feature" href="#lepesek"><span class="ic">${I.steps}</span><div><b>Fogalmad sincs, hogyan kezdj hozzá? Teljes végigvezetés, kattintásról kattintásra.</b><span>Egy feladat minden apró lépése a PszKodIDE-ben: a segédlet megnyitása, mit hova írsz, a szubrutin meghívása, futtatás és beadás – a program ablakának rajzával.</span></div>${I.arrow}</a>
   <a class="feature" href="#vizsgaarchivum"><span class="ic">${I.file}</span><div><b>Vizsgaarchívum</b><span>A nyilvános feladatgyűjtemény kidolgozva, a PszKodIDE ablakának rajzával.</span></div>${I.arrow}</a>
+  <a class="feature" href="#idesugo"><span class="ic">${I.file}</span><div><b>PszKodIDE súgó a vizsgán</b><span>Mit keress az F1 súgóban, a segédletben vagy a hibaüzenetben?</span></div>${I.arrow}</a>
   <a class="feature" href="#dedos"><span class="ic">${I.bulb}</span><div><b>Semmit nem értesz? Kezdd a „Mintha dedós lennék” résszel.</b><span>Minden feladat hétköznapi hasonlattal, apró lépésekben, a kód minden sora emberi nyelven.</span></div>${I.arrow}</a>
   <a class="feature" href="#import"><span class="ic">${I.download}</span><div><b>Nem tudod, hogyan kell betölteni a segédlet szubrutinjait? Itt lépésről lépésre.</b><span>Megnyitás vagy kézi betöltés, mit hova kell másolni, a STR_GEN függőség, a szubrutinok helyes hívása, és hogyan ellenőrizd a generált adatokat.</span></div>${I.arrow}</a>
   <a class="feature" href="#pszkod"><span class="ic">${I.play}</span><div><b>Nem fut le a PszKodIDE-ben? Itt a megoldás.</b><span>Hova mit kell írni, foglalt nevek a segédletben, teljes kiértékelés, behúzás, gyorsbillentyűk, beadás vágólappal.</span></div>${I.arrow}</a>
@@ -746,7 +747,7 @@ function probaInit() {
    ===================================================================== */
 const BUILD_STAGES = [
   { t: 'Kiindulás: a feladat szövegéből kigyűjtjük a számokat', d: 'A szövegben szereplő konkrét értékeket konstansként vesszük fel, beszédes névvel. Így az algoritmusban nevek szerepelnek, nem „varázsszámok”. Fontos: a TOL, IG, SEED, N nevek a Segedszubrutinok.txt-ben már foglaltak, ezért saját neveket adunk (DARAB, ALSO, FELSO, TSEED).',
-    consts: 'DARAB 80\nALSO 0\nFELSO 5000\nMAG 2\nHATAR 1000', code: '', table: [] },
+    consts: 'DARAB 80\nALSO 0\nFELSO 5000\nTSEED 2\nHATAR 1000', code: '', table: [] },
   { t: '1. Adatok előállítása a segédlettel', d: 'Az első sor mindig a generálás. Megnézzük a Segedszubrutinok.txt-ben a NUM_VEKT_GEN fejlécét: (A, N, TOL, IG, SEED) – pontosan ebben a sorrendben adjuk át a <i>saját</i> neveinket: tömb, darab, alsó, felső határ, Seed. A tömbünket T-nek hívjuk (az A foglalt a segédletben); azonnal bekerül a táblázatba, típusa a segédlet NUM_VEKTOR típusa.',
     code: 'NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, TSEED)', table: [['A generált számok', 'T', 'NUM_VEKTOR', 'M']], hl: [0] },
   { t: '2. Kezdőértékek', d: 'Átlaghoz két dolgot kell gyűjteni: az összeget (OSSZ) és a darabszámot (SZAML – a SZAML név foglalt a segédletben). Mindkettőt a ciklus ELŐTT nullázzuk. Minden új változó → új sor a táblázatban.',
@@ -885,7 +886,7 @@ PAGES.iras = () => `
   <div class="grid2">
     <div><div class="mini-h">1. típus – megszámlálás intervallumon</div>${codeBlock('DB <- 0\nfor I <- TOL, IG\n  if <FELTÉTEL I-re>\n    DB <- DB + 1\nKi: DB')}</div>
     <div><div class="mini-h">2. típus – generálás + feltételes átlag</div>${codeBlock('NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, TSEED)\nOSSZ <- 0\nSZAML <- 0\nfor K <- 1, DARAB\n  if <FELTÉTEL T[K]-ra>\n    OSSZ <- OSSZ + T[K]\n    SZAML <- SZAML + 1\nATLAG <- OSSZ / SZAML\nKi: VSTR(ATLAG, 1)')}</div>
-    <div><div class="mini-h">3. típus – két vektor párhuzamosan</div>${codeBlock('NUM_VEKT_GEN(X, DARAB, XALSO, XFELSO, XMAG)\nNUM_VEKT_GEN(Y, DARAB, YALSO, YFELSO, YMAG)\nOSSZ <- 0\nfor K <- 1, DARAB\n  ERT <- <KÉPLET X[K]-val és Y[K]-val>\n  OSSZ <- OSSZ + ERT\nATLAG <- OSSZ / DARAB\nKi: VSTR(ATLAG, 1)')}</div>
+    <div><div class="mini-h">3. típus – két vektor párhuzamosan</div>${codeBlock('NUM_VEKT_GEN(X, DARAB, XALSO, XFELSO, XSEED)\nNUM_VEKT_GEN(Y, DARAB, YALSO, YFELSO, YSEED)\nOSSZ <- 0\nfor K <- 1, DARAB\n  ERT <- <KÉPLET X[K]-val és Y[K]-val>\n  OSSZ <- OSSZ + ERT\nATLAG <- OSSZ / DARAB\nKi: VSTR(ATLAG, 1)')}</div>
     <div><div class="mini-h">3. típus – rendezés (buborék)</div>${codeBlock('for K <- 1, DARAB-1\n  for L <- DARAB, K+1, -1\n    if <L. elem előrébb való, mint az L-1.>\n      CS <- T[L]\n      T[L] <- T[L-1]\n      T[L-1] <- CS')}</div>
   </div></section>
 
@@ -1008,7 +1009,37 @@ PAGES.dedos = () => {
 function dedosInit(sub) { if (sub) { const el = document.getElementById('s-' + sub); if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); } }
 
 /* ---------- PszKodIDE használata ---------- */
+PAGES.idesugo = () => `<h2>PszKodIDE súgó a vizsgán</h2>
+  <p class="lead">Ha elakadsz, a PszKodIDE-ben nyomj <kbd>F1</kbd>-et. A beépített súgó az aktív fülhöz vagy ablakhoz nyílik meg, és a <b>Keresés</b> lapon kulcsszóra is kereshetsz. Helyben működik, ha a <code>PszKodIDE.chm</code> a program mellett van. Vizsgán a feladatlapon engedélyezett segítséget használd.</p>
+  <div class="tablewrap"><table class="ds">
+    <caption>Mit hol keress?</caption>
+    <thead><tr><th scope="col">Ha ez kell</th><th scope="col">Hol keresd?</th><th scope="col">Mit találsz ott?</th></tr></thead>
+    <tbody>
+      <tr><td>Konstans, változó, adattípus</td><td>F1 a megfelelő fülön. Keresés: „Konstansok”, „Változók”, „Adatszerkezeti táblázat”.</td><td>Deklaráció, azonosító, típus, valamint a bemeneti, módosított és kimeneti jelleg.</td></tr>
+      <tr><td>Ciklus, feltétel, tömbindex</td><td>F1 → Pszeudokód ismeretek. Keresés: „Növekményes iteráció”, „Szelekciós utasítás”, „Tömbök”.</td><td><code>for</code>, <code>while</code>, <code>repeat</code>, <code>if</code>, valamint az 1-től induló indexelés.</td></tr>
+      <tr><td>Karakterek és kiírás</td><td>F1 → Standard függvények. Keresés: <code>COPY</code>, <code>POS</code>, <code>LENGTH</code>, <code>VSTR</code>.</td><td>A paraméterek sorrendje és példák. <code>COPY(S, 1, 5)</code> az első öt karaktert adja. <code>VSTR(X, 1)</code> egy tizedesre formáz.</td></tr>
+      <tr><td>Véletlen vektor vagy mátrix</td><td>A segédlet <a href="#import">betöltése</a> után nyisd meg a generátor saját lapját.</td><td>A fejlécből olvasd ki a sorrendet. A hívást a <b>Főprogram</b> lapra írd. A generátort a segédlet adja, a <code>RANDOMSEED</code> a beépített súgóban szerepel.</td></tr>
+      <tr><td>Szöveges vagy típusos fájl</td><td>F1 → „Fájlkezelő utasítások” vagy „Fájlkezelő szubrutinok”.</td><td>Megnyitás és zárás (<code>NYIT</code>, <code>ZAR</code>), beolvasás, kiírás és a fájl végének ellenőrzése.</td></tr>
+      <tr><td>Hibás sor vagy furcsa eredmény</td><td><kbd>Ctrl</kbd>+<kbd>F9</kbd>, majd jobb kattintás a kiemelt soron → Hibák megtekintése.</td><td>Javítás előtt <kbd>Ctrl</kbd>+<kbd>F10</kbd>. Futtatás <kbd>F9</kbd>, léptetés <kbd>F8</kbd>. A változók értékeit a Végrehajtás → Megfigyelési ablakban követheted.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="card"><h3>Ha a generátorhívás a Seednél hibázik</h3>
+    <p>A <b>Konstansok</b> fülön <code>TSEED 2</code> szerepeljen, a <b>Főprogramban</b> pedig ugyanaz a név az utolsó paraméter helyén:</p>
+    ${codeBlock('NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, TSEED)', 'Egyező konstansnév')}
+    <p>Ha a konstans már más néven szerepel, a hívásban is annak a neve kell. A Seed bemeneti paraméter, ezért a feladatban megadott számot közvetlenül is beírhatod:</p>
+    ${codeBlock('NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, 2)', 'Közvetlenül a Seed értékével')}
+    <p>Az első paraméter, <code>T</code>, a feltöltendő tömb, ezért azt változóként kell felvenned. A segédlet lapján a <code>SEED</code> a szubrutin saját paramétere.</p>
+  </div>
+  <details><summary>Mi van a négy útmutatóban?</summary><div class="body">
+    <ul class="plain"><li><b>Bevezetés:</b> a PszKodIDE verziója és működési környezete.</li>
+    <li><b>Integrált fejlesztői környezet:</b> a menük, az F1 súgó, a hibakeresés, valamint a projekt és a változók ablakai.</li>
+    <li><b>Beállítások:</b> az eszköztár, a futtatás és a megjelenítés lehetőségei.</li>
+    <li><b>Pszeudokód ismeretek:</b> adattípusok, utasítások, függvények és a paraméterátadás.</li></ul>
+  </div></details>
+  <p><a href="#pszkod">PszKodIDE használata</a> · <a href="#pszeudo">Pszeudokód-puska</a> · <a href="#vizsgaarchivum/vektor-80">Vektoros példa végigvezetése</a></p>`;
+
 PAGES.pszkod = () => `<span class="eyebrow">A program, amiben a vizsgán dolgozol</span><h2>PszKodIDE – így fusson le a megoldásod</h2>
+  <p><a href="#idesugo">Mit és hol keress az F1 súgóban?</a></p>
   <p class="lead">A PszKodIDE súgója alapján: hogyan épül fel a program, hova mit kell írni, és mire figyel szigorúan a szintaktikai ellenőrzés. Ha ezeket betartod, a megoldásaid elsőre lefutnak.</p>
   <div class="subnav"><a href="#pszkod/ablak">A képernyő</a><a href="#pszkod/vizsga">Vizsgán lépésről lépésre</a><a href="#pszkod/billentyu">Gyorsbillentyűk</a><a href="#pszkod/szabaly">Szigorú szabályok</a><a href="#pszkod/nevek">Foglalt nevek</a><a href="#pszkod/kiert">Teljes kiértékelés</a><a href="#pszkod/kiir">Kiírás, kerekítés</a><a href="#pszkod/hibak">Hibák és javításuk</a></div>
 
@@ -1312,7 +1343,7 @@ const NAV = [
   ['Áttekintés'], ['home', 'Kezdőlap', I.home], ['lepesek', 'Teljes végigvezetés', I.steps], ['dedos', 'Mintha dedós lennék', I.bulb],
   ['Vizsgafeladatok'], ['f1', 'Megszámlálás', '1', 1], ['f2', 'Generált vektor', '2', 2], ['f3', 'Összetett feldolgozás', '3', 3], ['f4', 'Fa, huszár, királynő', '4', 4],
   ['vizsgaarchivum', 'Vizsgaarchívum', I.file],
-  ['Segédanyagok'], ['import', 'Segédlet betöltése', I.download], ['pszkod', 'PszKodIDE használata', I.play], ['iras', 'Táblázat és kód írása', I.pen], ['seged', 'Segédszubrutinok', I.file], ['labor', 'Generátor-labor', I.flask], ['pszeudo', 'Pszeudokód-puska', I.braces],
+  ['Segédanyagok'], ['import', 'Segédlet betöltése', I.download], ['pszkod', 'PszKodIDE használata', I.play], ['idesugo', 'PszKodIDE súgó a vizsgán', I.file], ['iras', 'Táblázat és kód írása', I.pen], ['seged', 'Segédszubrutinok', I.file], ['labor', 'Generátor-labor', I.flask], ['pszeudo', 'Pszeudokód-puska', I.braces],
   ['Önellenőrzés'], ['kviz', 'Gyorsteszt', I.quiz], ['proba', 'Próbavizsga', I.clock],
 ];
 function buildNav() {
