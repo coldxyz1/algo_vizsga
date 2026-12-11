@@ -28,8 +28,21 @@ function hl(code) {
   }
   return out;
 }
-const codeBlock = c => `<pre class="code">${hl(c)}</pre>`;
-const dsTable = rows => `<table class="ds"><tr><th>Funkció</th><th>Azonosító</th><th>Típus</th><th>Jelleg</th></tr>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`;
+const codeBlock = (c, label = 'pszeudokód') => `<div class="codewrap"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span>${label}</span><button class="copy" data-copy>Másolás</button></div><pre class="code">${hl(c)}</pre></div>`;
+const dsTable = rows => `<div class="tablewrap"><table class="ds"><tr><th>Funkció</th><th>Azonosító</th><th>Típus</th><th>Jelleg</th></tr>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>`;
+
+/* ---------- haladás (localStorage) ---------- */
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const solved = () => store.get('av-solved', {});
+function markSolved(id) { if (!id) return; const s = solved(); if (!s[id]) { s[id] = 1; store.set('av-solved', s); } updateProgress(); }
+function updateProgress() {
+  const s = solved(), tot = A.EXAM.length, done = A.EXAM.filter(e => s[e.id]).length;
+  const t = document.getElementById('progTxt'), b = document.getElementById('progBar');
+  if (t) t.textContent = `${done}/${tot}`; if (b) b.style.width = (100 * done / tot) + '%';
+  document.querySelectorAll('nav.side [data-g]').forEach(el => { const g = +el.dataset.g, ex = A.EXAM.filter(e => e.group === g), d = ex.filter(e => s[e.id]).length; el.textContent = `${d}/${ex.length}`; el.classList.toggle('done', d === ex.length); });
+}
+const head = (t, opts) => `<div class="card-head">${opts.label ? `<span class="badge ${opts.examId ? '' : 'gray'}">${esc(opts.label)}</span>` : ''}<h3>${esc((x => x[0].toUpperCase() + x.slice(1))(t.title.replace(/^\d\. feladat – /, '')))}</h3>${opts.examId && solved()[opts.examId] ? '<span class="badge ok">✓ Megoldva</span>' : ''}</div>`;
+function okHook(card, opts) { return ok => { if (ok && opts.examId) { markSolved(opts.examId); const h3 = card.querySelector('.card-head'); if (h3 && !h3.querySelector('.ok')) h3.insertAdjacentHTML('beforeend', '<span class="badge ok">✓ Megoldva</span>'); } opts.onCheck && opts.onCheck(ok); }; }
 
 /* ---------- generált adatok megjelenítése ---------- */
 function dataView(d) {
@@ -49,20 +62,20 @@ function taskCard(t, opts = {}) {
   const card = h('div', { class: 'card' });
   const id = 'tc' + Math.random().toString(36).slice(2, 8);
   card.innerHTML = `
-    <h3>${opts.label ? esc(opts.label) + ' · ' : ''}${esc(t.title)}</h3>
+    ${head(t, opts)}
     <div class="task">${t.text}</div>
-    <div class="row"><label>Eredmény: <input class="ans" type="text" id="${id}i" placeholder="${t.answerKind === 'real1' ? 'pl. 123,4' : ''}" autocomplete="off"></label>
+    <div class="answerbar"><label>Eredmény: <input class="ans" type="text" id="${id}i" placeholder="${t.answerKind === 'real1' ? 'pl. 123,4' : ''}" autocomplete="off"></label>
       <button data-a="check">Ellenőrzés</button><button class="ghost" data-a="show">Megoldás mutatása</button><span class="fb" id="${id}f"></span></div>
-    <details ${opts.open ? 'open' : ''}><summary>Lépésről lépésre magyarázat</summary><div class="body">
+    <details ${opts.open ? 'open' : ''}><summary><span class="sicon">🧭</span>Lépésről lépésre magyarázat</summary><div class="body">
       <ol class="steps">${t.steps.map((s, i) => `<li class="${opts.allSteps ? '' : i ? 'hidden' : ''}">${s}</li>`).join('')}</ol>
       <div class="row"><button class="ghost" data-a="next">Következő lépés ▸</button><button class="ghost" data-a="all">Összes lépés</button></div>
     </div></details>
-    <details><summary>Adatszerkezeti táblázat (konstansokkal)</summary><div class="body">
+    <details><summary><span class="sicon">📋</span>Adatszerkezeti táblázat (konstansokkal)</summary><div class="body">
       <p class="lead" style="margin:6px 0">A saját konstansokat/típusokat a táblázat <b>elé</b> kell beírni ugyanabba a mezőbe. A segédletben lévő típusokat (NUM_VEKTOR, STR_MTX…) nem kell újra megadni.</p>
-      ${codeBlock(t.consts)}${dsTable(t.table)}</div></details>
-    <details><summary>Algoritmus (pszeudokód)</summary><div class="body">${codeBlock(t.code)}</div></details>
-    ${t.data ? `<details><summary>Generált adatok megtekintése</summary><div class="body">${dataView(t.data)}</div></details>` : ''}`;
-  const inp = $(`#${id}i`, card), fb = $(`#${id}f`, card);
+      ${codeBlock(t.consts, 'konstansok')}${dsTable(t.table)}</div></details>
+    <details><summary><span class="sicon">⌨️</span>Algoritmus (pszeudokód)</summary><div class="body">${codeBlock(t.code)}</div></details>
+    ${t.data ? `<details><summary><span class="sicon">🔢</span>Generált adatok megtekintése</summary><div class="body">${dataView(t.data)}</div></details>` : ''}`;
+  const inp = $(`#${id}i`, card), fb = $(`#${id}f`, card), done = okHook(card, opts);
   const steps = [...card.querySelectorAll('ol.steps li')];
   card.addEventListener('click', e => {
     const a = e.target.dataset.a; if (!a) return;
@@ -70,7 +83,7 @@ function taskCard(t, opts = {}) {
       if (!inp.value.trim()) { fb.className = 'fb bad'; fb.textContent = 'Írj be egy eredményt!'; return; }
       const ok = A.checkAnswer(t, inp.value);
       fb.className = 'fb ' + (ok ? 'ok' : 'bad'); fb.textContent = ok ? '✓ Helyes!' : '✗ Nem jó – nézd meg a lépéseket!';
-      opts.onCheck && opts.onCheck(ok);
+      done(ok);
     }
     if (a === 'show') { fb.className = 'fb ok'; fb.innerHTML = `Helyes eredmény: <span class="answer">${esc(t.answer)}</span>`; }
     if (a === 'next') { const nx = steps.find(s => s.classList.contains('hidden')); if (nx) nx.classList.remove('hidden'); e.target.closest('details').open = true; }
@@ -104,9 +117,9 @@ function bstCard(t, opts = {}) {
   const N = t.seq.length; let k = 0;
   const kidsHtml = t.kids.map(([v]) => `<label><b>${v}:</b> bal <input type="text" data-v="${v}" data-s="l"> jobb <input type="text" data-v="${v}" data-s="r"></label>`).join('');
   card.innerHTML = `
-    <h3>${opts.label ? esc(opts.label) + ' · ' : ''}${esc(t.title)}</h3>
+    ${head(t, opts)}
     <div class="task">${t.text}</div>
-    <details open><summary>Szabály és lépésenkénti felépítés</summary><div class="body">
+    <details open><summary><span class="sicon">🌳</span>Szabály és lépésenkénti felépítés</summary><div class="body">
       <ol class="steps">
         <li><b>Beszúrás szabálya:</b> mindig a gyökértől indulunk. Ha az új elem <i>kisebb</i> az aktuális csúcsnál, balra megyünk, különben jobbra. Ott szúrjuk be, ahol először üres helyet (NIL) találunk – <b>új elem mindig levél lesz</b>, a meglévő csúcsok sosem mozdulnak.</li>
         <li><b>Az első elem (${t.seq[0]}) a gyökér.</b> A sorrend számít: ugyanazok az elemek más sorrendben más fát adnak.</li>
@@ -117,10 +130,10 @@ function bstCard(t, opts = {}) {
       <div class="log" data-r="log">Kattints a „Következő beszúrás” gombra!</div>
       <div data-r="svg"></div>
     </div></details>
-    <h3 style="margin-top:14px">Töltsd ki: közvetlen leszármazottak</h3>
+    <div class="section-title" style="margin-top:22px"><h3>Töltsd ki: közvetlen leszármazottak</h3></div>
     <div class="kids">${kidsHtml}</div>
     <div class="row"><button data-a="check">Ellenőrzés</button><button class="ghost" data-a="show">Megoldás kitöltése</button><button class="ghost" data-a="clear">Törlés</button><span class="fb" data-r="fb"></span></div>
-    <details><summary>A jegyzet BOVIT algoritmusa (11. előadás)</summary><div class="body">${codeBlock(`/* Bináris keresőfa bővítése */
+    <details><summary><span class="sicon">⌨️</span>A jegyzet BOVIT algoritmusa (11. előadás)</summary><div class="body">${codeBlock(`/* Bináris keresőfa bővítése */
 BOVIT(GYOKER,X)
 if GYOKER=NIL
   /* Üres fa */
@@ -140,7 +153,7 @@ else
     (*SZULO).BALAG <- X
   else
     (*SZULO).JOBBAG <- X`)}</div></details>`;
-  const svg = $('[data-r=svg]', card), log = $('[data-r=log]', card), fb = $('[data-r=fb]', card);
+  const svg = $('[data-r=svg]', card), log = $('[data-r=log]', card), fb = $('[data-r=fb]', card), done = okHook(card, opts);
   const draw = () => {
     svg.innerHTML = treeSVG(t.tree, k, k ? t.tree.log[k - 1] : null);
     if (!k) { log.textContent = 'Üres fa. Kattints a „Következő beszúrás” gombra!'; return; }
@@ -163,7 +176,7 @@ else
       let bad = 0;
       inputs.forEach(i => { const v = truth.get(+i.dataset.v)[i.dataset.s]; const ok = i.value.trim() === (v === null ? '' : String(v)); i.className = ok ? 'ok' : 'bad'; if (!ok) bad++; });
       fb.className = 'fb ' + (bad ? 'bad' : 'ok'); fb.textContent = bad ? `✗ ${bad} mező hibás` : '✓ Minden helyes!';
-      opts.onCheck && opts.onCheck(!bad);
+      done(!bad);
     }
   });
   card.check = () => inputs.every(i => { const v = truth.get(+i.dataset.v)[i.dataset.s]; return i.value.trim() === (v === null ? '' : String(v)); });
@@ -183,7 +196,7 @@ function knightCard(t, opts = {}) {
   const N = t.N, ev = t.trace.events, fbi = t.trace.firstBackAt; // fbi: az első "back" esemény indexe
   const cornerName = `(${t.start[0]},${t.start[1]})`;
   card.innerHTML = `
-    <h3>${opts.label ? esc(opts.label) + ' · ' : ''}${esc(t.title)}</h3>
+    ${head(t, opts)}
     <div class="task">${t.text}</div>
     <div class="grid2"><div>
       <h3 style="margin-top:4px">Töltsd ki a táblát</h3>
@@ -195,12 +208,12 @@ function knightCard(t, opts = {}) {
       ${dirsDiagram()}
       <p style="font-size:14px">A huszár mindig az <b>1.</b> iránnyal próbálkozik (2 fel, 1 jobbra), majd óramutató szerint halad 8-ig. A <b>legelső</b> szabályos irányt választja (táblán belül van, és még nem járt ott).</p>
     </div></div>
-    <details open><summary>Lépésről lépésre lejátszás</summary><div class="body">
+    <details open><summary><span class="sicon">▶️</span>Lépésről lépésre lejátszás</summary><div class="body">
       <div class="row"><button class="ghost" data-a="first">⏮</button><button class="ghost" data-a="prev">◂</button><button data-a="next">Következő ▸</button><button class="ghost" data-a="play">▶ Lejátszás</button><button class="ghost" data-a="toBack">Ugrás az első visszalépésig</button></div>
       <div class="board" data-r="pb" style="grid-template-columns:repeat(${N},auto)"></div>
       <div class="status" data-r="st"></div>
     </div></details>
-    <details><summary>Hogyan gondolkodj (magyarázat)</summary><div class="body"><ol class="steps">
+    <details><summary><span class="sicon">🧭</span>Hogyan gondolkodj (magyarázat)</summary><div class="body"><ol class="steps">
       <li><b>Sorok számozása:</b> a jegyzetben <code>TABLA[S,O]</code>, ahol S=1 a <i>legfelső</i> sor. A bal alsó mező így (${N},1). Az 1. irány <code>LEPS[1]=-2, LEPO[1]=1</code>: két sorral fel, egy oszloppal jobbra.</li>
       <li><b>Kezdés:</b> a kezdőmezőre 1 kerül, a <code>PROBAL(2, AKT)</code> hívással indul a keresés (a 2. lépést keressük).</li>
       <li><b>Minden lépésnél</b> az irányokat 1-től 8-ig próbáljuk; az első, ami a táblán belül van és üres mezőre visz, nyer. Oda írjuk a lépés sorszámát, és rekurzívan keressük a következőt.</li>
@@ -208,7 +221,7 @@ function knightCard(t, opts = {}) {
       <li><b>Eredmény:</b> ${N}×${N}-es táblán a huszár ${t.maxStep} mezőt jár be (${t.maxStep - 1} lépés) az első elakadásig. Az utolsó mezőn (${t.maxStep}) nézd meg: minden irány foglalt vagy a táblán kívül esik.</li>
       <li><b>Trükk vizsgán:</b> rajzold le a 8 irányt a sorrenddel, és mindig az 1-estől számolj körbe. Sokat segít, ha a foglalt mezőket áthúzod.</li>
     </ol></div></details>
-    <details><summary>A jegyzet PROBAL eljárása (9. előadás)</summary><div class="body">${codeBlock(`Konstans
+    <details><summary><span class="sicon">⌨️</span>A jegyzet PROBAL eljárása (9. előadás)</summary><div class="body">${codeBlock(`Konstans
   LEPS=(-2,-1, 1, 2, 2, 1,-1,-2)   /* Relatív sor elmozdulások */
   LEPO=( 1, 2, 2, 1,-1,-2,-2,-1)   /* Relatív oszlop elmozdulások */
 Típus
@@ -234,7 +247,7 @@ repeat
   IRANY <- IRANY+1
 until VANMEGO OR (IRANY>8)`)}</div></details>`;
   /* kitöltő tábla */
-  const inb = $('[data-r=inb]', card), pb = $('[data-r=pb]', card), st = $('[data-r=st]', card), fb = $('[data-r=fb]', card);
+  const inb = $('[data-r=inb]', card), pb = $('[data-r=pb]', card), st = $('[data-r=st]', card), fb = $('[data-r=fb]', card), done = okHook(card, opts);
   for (let s = 1; s <= N; s++) for (let o = 1; o <= N; o++) {
     const d = h('div', { class: (s + o) % 2 ? 'd' : 'l' });
     if (s === t.start[0] && o === t.start[1]) d.innerHTML = '<b>1</b>';
@@ -282,7 +295,7 @@ until VANMEGO OR (IRANY>8)`)}</div></details>`;
     if (a === 'check') {
       let bad = 0; ins.forEach(i => { const ok = i.value.trim() === truth(i); i.className = ok ? 'ok' : 'bad'; if (!ok) bad++; });
       fb.className = 'fb ' + (bad ? 'bad' : 'ok'); fb.textContent = bad ? `✗ ${bad} mező hibás (az üresen hagyandó mezők is számítanak)` : '✓ Minden mező helyes!';
-      opts.onCheck && opts.onCheck(!bad);
+      done(!bad);
     }
   });
   card.check = () => ins.every(i => i.value.trim() === truth(i));
@@ -294,7 +307,7 @@ function anyCard(t, opts) { return t.kind === 'bst' ? bstCard(t, opts) : t.kind 
 /* ---------- gyakorló panel ---------- */
 function practicePanel(kinds, title) {
   const wrap = h('div');
-  wrap.innerHTML = `<h3>${title}</h3><p class="lead" style="margin:0">Véletlen paraméterekkel (más intervallum, Seed, feltétel…) – ugyanúgy, ahogy a vizsgán is változnak. A helyes választ a PszKodIDE-vel azonos véletlengenerátor számolja.</p>
+  wrap.innerHTML = `<div class="section-title"><h3>${title}</h3></div><p class="lead" style="margin:0">Véletlen paraméterekkel (más intervallum, Seed, feltétel…) – ugyanúgy, ahogy a vizsgán is változnak. A helyes választ a PszKodIDE-vel azonos véletlengenerátor számolja.</p>
     <div class="row"><button data-a="new">🎲 Új gyakorló feladat</button>${kinds.length > 1 ? `<select data-r="k">${kinds.map(k => `<option value="${k[0]}">${k[1]}</option>`).join('')}</select>` : ''}<span class="pill" data-r="cnt">0 / 0 helyes</span></div><div data-r="slot"></div>`;
   let good = 0, tot = 0;
   const cnt = $('[data-r=cnt]', wrap);
@@ -314,39 +327,53 @@ function practicePanel(kinds, title) {
    OLDALAK
    ===================================================================== */
 const PAGES = {};
-PAGES.home = () => `
-  <h2>Algoritmusok és adatstruktúrák – vizsgafelkészítő</h2>
-  <p class="lead">GKNB_MSTM065 · A vizsgán előforduló feladattípusok lépésről lépésre, a Segedszubrutinok.txt használatával, a jegyzet pszeudokód-jelölésével – és végtelen gyakorlófeladattal.</p>
-  <div class="callout"><b>A vizsga felépítése (a gyakorló feladatlapok alapján)</b><br>
-   <b>1. feladat</b> – számlálás egy intervallumban (számjegyek, állítások) · adatszerkezeti táblázat + algoritmus + eredmény<br>
-   <b>2. feladat</b> – NUM_VEKT_GEN-nel generált vektor feldolgozása (átlag, összeg…) · táblázat + algoritmus + eredmény<br>
-   <b>3. feladat</b> – összetettebb feldolgozás: két vektor (körcikkek), mátrix sorainak rendezése, rendezés két kulcs szerint · táblázat + algoritmus + eredmény<br>
-   <b>4. feladat</b> – papíron végrehajtandó: bináris keresőfa felépítése <i>vagy</i> a „Huszár útja” első visszalépésig</div>
+PAGES.home = () => {
+  const sv = solved(), done = A.EXAM.filter(e => sv[e.id]).length;
+  return `
+  <section class="hero">
+    <span class="eyebrow">GKNB_MSTM065 · vizsgafelkészítő</span>
+    <h2>Algoritmusok és adatstruktúrák</h2>
+    <p>Minden vizsgafeladat lépésről lépésre, a Segedszubrutinok.txt használatával és a jegyzet pszeudokódjával – plusz végtelen gyakorlófeladat, ugyanazzal a véletlengenerátorral, mint a PszKodIDE.</p>
+    <div class="row"><a class="btn" href="#f1" style="text-decoration:none">Kezdjük az 1. feladattal →</a><a href="#proba"><button class="ghost">Próbavizsga</button></a></div>
+    <div class="stats">
+      <div class="stat"><b>4</b><span>feladattípus</span></div>
+      <div class="stat"><b>11</b><span>kidolgozott vizsgafeladat</span></div>
+      <div class="stat"><b>∞</b><span>gyakorlófeladat</span></div>
+      <div class="stat"><b>${done}/11</b><span>a te haladásod</span></div>
+    </div>
+  </section>
   <div class="toc">
-    <a href="#f1"><b>1. feladat</b>Számjegyek, állítások – megszámlálás</a>
-    <a href="#f2"><b>2. feladat</b>NUM_VEKT_GEN + átlag / összeg</a>
-    <a href="#f3"><b>3. feladat</b>Körcikkek, mátrix-, Neptun-rendezés</a>
-    <a href="#f4"><b>4. feladat</b>Bináris keresőfa, huszár útja</a>
-    <a href="#seged"><b>Segédszubrutinok</b>Mit tud, hogyan hívd</a>
-    <a href="#labor"><b>Generátor-labor</b>Nézd meg, mit generál egy Seed</a>
-    <a href="#pszeudo"><b>Pszeudokód-puska</b>A jegyzet jelölései, tételek</a>
-    <a href="#proba"><b>Próbavizsga</b>4 véletlen feladat, időre</a>
+    <a href="#f1"><span class="ic">1</span><b>Megszámlálás</b><span>Számjegyek, állítások egy intervallumban</span></a>
+    <a href="#f2"><span class="ic">2</span><b>Generált vektor</b><span>NUM_VEKT_GEN + átlag, összeg</span></a>
+    <a href="#f3"><span class="ic">3</span><b>Összetett feldolgozás</b><span>Körcikkek, mátrix- és Neptun-rendezés</span></a>
+    <a href="#f4"><span class="ic">4</span><b>Fa és huszár</b><span>Bináris keresőfa, huszár útja</span></a>
+    <a href="#seged"><span class="ic">S</span><b>Segédszubrutinok</b><span>Mit tud, hogyan hívd</span></a>
+    <a href="#labor"><span class="ic">⚗</span><b>Generátor-labor</b><span>Nézd meg, mit ad egy Seed</span></a>
+    <a href="#pszeudo"><span class="ic">{ }</span><b>Pszeudokód-puska</b><span>Jelölések és tételek</span></a>
+    <a href="#proba"><span class="ic">⏱</span><b>Próbavizsga</b><span>4 véletlen feladat, időre</span></a>
   </div>
-  <h3>Hogyan érdemes tanulni?</h3>
+  <div class="section-title"><h3>A vizsga felépítése</h3></div>
+  <div class="tablewrap"><table class="ds"><tr><th>#</th><th>Feladat</th><th>Mit kell beadni</th></tr>
+    <tr><td><b>1.</b></td><td>Számlálás egy intervallumban (számjegyek, két állítás)</td><td>táblázat + algoritmus + eredmény</td></tr>
+    <tr><td><b>2.</b></td><td>NUM_VEKT_GEN-nel generált vektor feldolgozása</td><td>táblázat + algoritmus + eredmény</td></tr>
+    <tr><td><b>3.</b></td><td>Két vektor / mátrix sorainak rendezése / rendezés két kulccsal</td><td>táblázat + algoritmus + eredmény</td></tr>
+    <tr><td><b>4.</b></td><td>Bináris keresőfa felépítése vagy „Huszár útja” az első visszalépésig</td><td>kitöltés</td></tr></table></div>
+  <div class="section-title"><h3>Hogyan tanulj?</h3></div>
   <ol class="steps">
     <li>Nézd át a <a href="#pszeudo">pszeudokód-puskát</a> és a <a href="#seged">Segédszubrutinok</a> oldalt – ezt a fájlt a vizsgán is használhatod.</li>
-    <li>Menj végig a négy feladattípuson: minden vizsgafeladatnál először próbáld meg egyedül, aztán nyisd ki a lépéseket egyenként.</li>
+    <li>Minden vizsgafeladatnál először próbáld meg egyedül, aztán nyisd ki a lépéseket egyenként. A helyes válasz bekerül a haladásodba (fent a sávban).</li>
     <li>Minden típusnál nyomj sok „🎲 Új gyakorló feladat”-ot, amíg rutinból megy.</li>
     <li>A végén írj <a href="#proba">próbavizsgát</a>.</li>
   </ol>
-  <div class="callout blue"><b>Fontos a vizsgán</b><br>
-   • A PszKodIDE minden indításkor jelszót kér – a feladatlapon megadott aktuális jelszót írd be, nélküle ne használd a programot.<br>
+  <div class="callout blue"><span class="ci">💡</span><div><b>Fontos a vizsgán</b><br>
+   • A PszKodIDE minden indításkor jelszót kér – a feladatlapon megadott aktuális jelszót írd be.<br>
    • A 2. és 3. feladathoz a <b>Segedszubrutinok.txt</b> szubrutinjaival generáld az adatokat.<br>
-   • Ha saját konstanst vagy típust deklarálsz, azt az adatszerkezeti táblázat mezőjébe, a <b>táblázat elé</b> illeszd be.<br>
-   • Valós eredményt <b>tizedesvesszővel</b>, egy tizedesjegyre kerekítve add meg (pl. 2903,6). Sztringnél számít a kis- és nagybetű.</div>`;
+   • Saját konstanst/típust az adatszerkezeti táblázat mezőjébe, a <b>táblázat elé</b> írd.<br>
+   • Valós eredményt <b>tizedesvesszővel</b>, egy tizedesre kerekítve add meg (pl. 2903,6). Sztringnél számít a kis- és nagybetű.</div></div>`;
+};
 
 PAGES.pszeudo = () => `
-  <h2>Pszeudokód-puska</h2><p class="lead">A tárgy jegyzetének és gyakorlatainak jelölései – így írd az algoritmust a vizsgán.</p>
+  <span class="eyebrow">Segédanyag</span><h2>Pszeudokód-puska</h2><p class="lead">A tárgy jegyzetének és gyakorlatainak jelölései – így írd az algoritmust a vizsgán.</p>
   <div class="grid2"><div class="card"><h3>Utasítások</h3>${codeBlock(`/* megjegyzés */
 X <- 5                 /* értékadás (jegyzetben: ←) */
 A <- B <- 0            /* többszörös értékadás */
@@ -375,7 +402,7 @@ NEV(PARAMETEREK)       /* szubrutin fejléce */
 return ER              /* függvény visszatérési értéke */`)}
   <p style="font-size:14px">A blokkokat <b>behúzás</b> jelöli (nincs end/begin).</p></div>
   <div class="card"><h3>Műveletek, függvények</h3>
-  <table class="ds"><tr><th>Jel</th><th>Jelentés</th></tr>
+  <div class="tablewrap"><table class="ds"><tr><th>Jel</th><th>Jelentés</th></tr>
   <tr><td><code>DIV</code></td><td>egészosztás hányadosa: 17 DIV 5 = 3</td></tr>
   <tr><td><code>MOD</code></td><td>maradék: 17 MOD 5 = 2</td></tr>
   <tr><td><code>/</code></td><td>osztás, mindig valós eredmény</td></tr>
@@ -389,7 +416,7 @@ return ER              /* függvény visszatérési értéke */`)}
   <tr><td><code>S[I]</code></td><td>sztring I. karaktere</td></tr>
   <tr><td><code>ASC / CHR</code></td><td>karakter ↔ kód</td></tr>
   <tr><td><code>INT, ABS, SQR, SQRT</code></td><td>egész rész, abszolút érték, négyzet, gyök</td></tr>
-  <tr><td><code>T[I], M[I,J], R.MEZO</code></td><td>vektor, mátrix, rekordmező</td></tr></table>
+  <tr><td><code>T[I], M[I,J], R.MEZO</code></td><td>vektor, mátrix, rekordmező</td></tr></table></div>
   <p style="font-size:14px">Precedencia: <code>* / DIV MOD AND</code> előbb, mint <code>+ - OR</code>, azok előbb, mint az összehasonlítások. <b>Tegyél zárójelet</b>, pl. <code>(I MOD 3 = 0) AND (I MOD 7 &lt;&gt; 0)</code>.</p></div></div>
   <div class="card"><h3>Adatszerkezeti táblázat</h3>
   <p>Oszlopok: <b>Funkció</b> (mire való), <b>Azonosító</b>, <b>Típus</b>, <b>Jelleg</b>: <code>I</code> = input (bemenő adat), <code>M</code> = munkaváltozó, <code>O</code> = output (eredmény). Több is lehet: <code>M,O</code>.</p>
@@ -477,21 +504,21 @@ PAGES.seged = () => {
     ['NUM_VEKT_KI(A,N) · STR_VEKT_KI(A,N)', 'Vektor kiírása (számok egy sorba vesszővel; sztringek egymás alá).', 'NUM_VEKT_KI(A, N)', 'ellenőrzéshez hasznos'],
     ['NUM_MTX_KI(A,N,M,SZ) · STR_MTX_KI(A,N,M)', 'Mátrix kiírása (SZ: mezőszélesség).', 'STR_MTX_KI(A, 10, 5)', 'ellenőrzéshez hasznos'],
   ];
-  return `<h2>Segédszubrutinok</h2><p class="lead">A vizsgán használható segédlet. Ezzel generálod a 2. és 3. feladat adatait – a saját programod csak meghívja.</p>
-  <div class="callout"><b>Hogyan használd?</b><br>
+  return `<span class="eyebrow">Vizsgán használható segédlet</span><h2>Segédszubrutinok</h2><p class="lead">A vizsgán használható segédlet. Ezzel generálod a 2. és 3. feladat adatait – a saját programod csak meghívja.</p>
+  <div class="callout"><span class="ci">🧰</span><div><b>Hogyan használd?</b><br>
   1. A vizsga elején töltsd le a <b>Segedszubrutinok.txt</b>-t az Asztalra.<br>
   2. A PszKodIDE-ben a fájl elején lévő <b>Konstans</b> és <b>Típus</b> részt, valamint a szükséges szubrutin(oka)t is használd – a saját programod ezeket hívja meg.<br>
   3. A saját táblázatodban a generált tömb típusa egyszerűen <code>NUM_VEKTOR</code>, <code>STR_VEKTOR</code>, <code>STR_MTX</code>… – ezeket nem kell újra definiálnod.<br>
-  4. A paraméterek <b>sorrendje</b> számít! Pl. NUM_VEKT_GEN-nél: tömb, darab, alsó határ, felső határ, Seed.</div>
-  <table class="ds"><tr><th>Szubrutin</th><th>Mit csinál</th><th>Példahívás</th><th>Mikor kell</th></tr>${subs.map(s => `<tr><td><code>${s[0]}</code></td><td>${s[1]}</td><td><code>${s[2]}</code></td><td>${s[3]}</td></tr>`).join('')}</table>
+  4. A paraméterek <b>sorrendje</b> számít! Pl. NUM_VEKT_GEN-nél: tömb, darab, alsó határ, felső határ, Seed.</div></div>
+  <div class="tablewrap"><table class="ds"><tr><th>Szubrutin</th><th>Mit csinál</th><th>Példahívás</th><th>Mikor kell</th></tr>${subs.map(s => `<tr><td><code>${s[0]}</code></td><td>${s[1]}</td><td><code>${s[2]}</code></td><td>${s[3]}</td></tr>`).join('')}</table></div>
   <h3>Miért egyértelmű a „véletlen” eredmény?</h3>
   <p><code>RANDOMSEED(SEED)</code> beállítja a véletlengenerátor kezdőállapotát. Ugyanaz a Seed → mindig ugyanaz a számsorozat. Ezért kell pontosan a feladatban megadott Seed-et és sorrendet használni: ha pl. a sugarakat és a szögeket fordítva generálod, vagy egy plusz RANDOM hívás bekerül, más számokat kapsz.</p>
   <p>Fontos részlet: <code>A[I] <- RANDOM(DB)+TOL</code>, ahol <code>DB <- IG-TOL+1</code> – így az IG is előfordulhat. A sztringek karakterei a <code>KARAKTEREK</code> konstansból jönnek (${A.KARAKTEREK.length} karakter: kisbetűk, nagybetűk ékezettel, számjegyek, egyéb jelek).</p>
   <p>Az oldal a PszKodIDE-vel <b>bitre azonos</b> generátort használ (Delphi-féle lineáris kongruenciás generátor), ezért a <a href="#labor">Generátor-laborban</a> és a gyakorlófeladatokban ugyanazokat az adatokat látod, amiket a vizsgán kapnál.</p>
-  <h3>A teljes fájl</h3><p><a href="Segedszubrutinok.txt" download>⬇ Segedszubrutinok.txt letöltése</a></p>${codeBlock(window.SEGED_TXT)}`;
+  <h3>A teljes fájl</h3><p><a href="Segedszubrutinok.txt" download>⬇ Segedszubrutinok.txt letöltése</a></p>${codeBlock(window.SEGED_TXT, 'Segedszubrutinok.txt')}`;
 };
 
-PAGES.labor = () => `<h2>Generátor-labor</h2><p class="lead">Futtasd a segédszubrutinokat a böngészőben – ugyanazt kapod, mint a PszKodIDE-ben. Ellenőrzésre és saját gyakorlásra.</p>
+PAGES.labor = () => `<span class="eyebrow">Eszköz</span><h2>Generátor-labor</h2><p class="lead">Futtasd a segédszubrutinokat a böngészőben – ugyanazt kapod, mint a PszKodIDE-ben. Ellenőrzésre és saját gyakorlásra.</p>
   <div class="card"><h3>NUM_VEKT_GEN(A, N, TOL, IG, SEED)</h3><div class="row">N <input type="number" id="lnN" value="20" style="width:80px"> TOL <input type="number" id="lnT" value="0" style="width:90px"> IG <input type="number" id="lnI" value="100" style="width:90px"> SEED <input type="number" id="lnS" value="1" style="width:80px"><button id="lnGo">Generálás</button></div><div id="lnOut"></div></div>
   <div class="card"><h3>STR_VEKT_GEN(A, N, HOSSZ, SEED)</h3><div class="row">N <input type="number" id="lsN" value="10" style="width:80px"> HOSSZ <input type="number" id="lsH" value="6" style="width:80px"> SEED <input type="number" id="lsS" value="1" style="width:80px"><button id="lsGo">Generálás</button></div><div id="lsOut"></div></div>
   <div class="card"><h3>NUM_MTX_GEN / STR_MTX_GEN</h3><div class="row"><select id="lmK"><option value="num">NUM_MTX_GEN</option><option value="str">STR_MTX_GEN</option></select> N <input type="number" id="lmN" value="5" style="width:70px"> M <input type="number" id="lmM" value="4" style="width:70px"> <span id="lmNum">TOL <input type="number" id="lmT" value="1" style="width:80px"> IG <input type="number" id="lmI" value="100" style="width:80px"></span> <span id="lmStr" hidden>HOSSZ <input type="number" id="lmH" value="8" style="width:70px"></span> SEED <input type="number" id="lmS" value="1" style="width:70px"><button id="lmGo">Generálás</button></div><div id="lmOut"></div></div>`;
@@ -517,14 +544,14 @@ const GROUP_INFO = {
 function groupPage(g) {
   const [title, lead, kinds] = GROUP_INFO[g];
   const root = h('div');
-  root.innerHTML = `<h2>${title}</h2><p class="lead">${lead}</p><h3>A vizsgafeladatok megoldása</h3>`;
-  A.EXAM.filter(e => e.group === g).forEach((e, i) => root.appendChild(anyCard(e.build(), { label: `Vizsgafeladat ${g}/${String.fromCharCode(97 + i)}` })));
+  root.innerHTML = `<span class="eyebrow">${g}. vizsgafeladat-típus</span><h2>${(x => x[0].toUpperCase() + x.slice(1))(title.replace(/^\d\. feladat – /, ''))}</h2><p class="lead">${lead}</p><div class="section-title"><h3>A vizsgafeladatok megoldása</h3></div>`;
+  A.EXAM.filter(e => e.group === g).forEach((e, i) => root.appendChild(anyCard(e.build(), { label: `Vizsga ${g}/${String.fromCharCode(97 + i)}`, examId: e.id })));
   root.appendChild(practicePanel(kinds, '🎯 Gyakorlás'));
   return root;
 }
 
 /* ---------- próbavizsga ---------- */
-PAGES.proba = () => `<h2>Próbavizsga</h2><p class="lead">Négy véletlen feladat – egy-egy mind a négy típusból. Írd meg a táblázatot és az algoritmust papíron (vagy a PszKodIDE-ben), az eredményt pedig ide írd be.</p>
+PAGES.proba = () => `<span class="eyebrow">Önellenőrzés</span><h2>Próbavizsga</h2><p class="lead">Négy véletlen feladat – egy-egy mind a négy típusból. Írd meg a táblázatot és az algoritmust papíron (vagy a PszKodIDE-ben), az eredményt pedig ide írd be.</p>
   <div class="row"><button id="pvNew">Új próbavizsga</button> Kód: <input type="number" id="pvSeed" style="width:120px" title="Ugyanazzal a kóddal ugyanazt a vizsgát kapod"><button class="ghost" id="pvLoad">Betöltés kóddal</button> <span class="timer" id="pvTime"></span></div>
   <div id="pvBody"></div>
   <div class="row"><button id="pvEnd">Beadás és értékelés</button><span class="score" id="pvScore"></span></div>`;
@@ -548,13 +575,36 @@ function probaInit() {
 
 /* ---------- router ---------- */
 const NAV = [
-  ['home', 'Kezdőlap'], null, ['f1', '1. feladat'], ['f2', '2. feladat'], ['f3', '3. feladat'], ['f4', '4. feladat'], null,
-  ['seged', 'Segédszubrutinok'], ['labor', 'Generátor-labor'], ['pszeudo', 'Pszeudokód-puska'], null, ['proba', 'Próbavizsga'],
+  ['Áttekintés'], ['home', 'Kezdőlap', '⌂'],
+  ['Vizsgafeladatok'], ['f1', 'Megszámlálás', '1', 1], ['f2', 'Generált vektor', '2', 2], ['f3', 'Összetett feldolgozás', '3', 3], ['f4', 'Fa és huszár', '4', 4],
+  ['Segédanyagok'], ['seged', 'Segédszubrutinok', 'S'], ['labor', 'Generátor-labor', '⚗'], ['pszeudo', 'Pszeudokód-puska', '{}'],
+  ['Önellenőrzés'], ['proba', 'Próbavizsga', '⏱'],
 ];
 function buildNav() {
-  const nav = $('nav.side'); const grp = ['', 'Vizsgafeladatok', 'Segédanyagok', 'Önellenőrzés']; let gi = 0;
-  nav.innerHTML = NAV.map(n => n === null ? `<div class="grp">${grp[++gi]}</div>` : `<a href="#${n[0]}" data-p="${n[0]}">${n[1]}</a>`).join('');
+  $('nav.side').innerHTML = NAV.map(n => n.length === 1 ? `<div class="grp">${n[0]}</div>` :
+    `<a href="#${n[0]}" data-p="${n[0]}"><span class="ic">${n[2]}</span>${n[1]}${n[3] ? `<span class="cnt" data-g="${n[3]}"></span>` : ''}</a>`).join('') +
+    `<div class="foot">A válaszokat a PszKodIDE-vel azonos véletlengenerátor számolja. A haladásod ebben a böngészőben tárolódik.<br><a href="#" id="resetProg">Haladás törlése</a></div>`;
+  $('#resetProg').onclick = e => { e.preventDefault(); store.set('av-solved', {}); updateProgress(); route(); };
 }
+/* téma */
+const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>';
+function setTheme(t, save) {
+  document.documentElement.setAttribute('data-theme', t);
+  $('#themeBtn').innerHTML = t === 'dark' ? SUN : MOON;
+  $('#themeBtn').title = t === 'dark' ? 'Világos nézet' : 'Sötét nézet';
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'dark' ? '#0c0f16' : '#3b5bfd';
+  if (save) try { localStorage.setItem('av-theme', t); } catch (e) {}
+}
+setTheme(document.documentElement.getAttribute('data-theme') || 'light');
+$('#themeBtn').onclick = () => setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark', true);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => { let saved = null; try { saved = localStorage.getItem('av-theme'); } catch (x) {} if (!saved) setTheme(e.matches ? 'dark' : 'light'); });
+/* kód másolása */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-copy]'); if (!b) return;
+  const txt = b.closest('.codewrap').querySelector('pre').innerText;
+  (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => { b.textContent = 'Másolva ✓'; setTimeout(() => b.textContent = 'Másolás', 1400); }).catch(() => { b.textContent = 'Jelöld ki és másold'; });
+});
 function route() {
   const p = (location.hash || '#home').slice(1);
   const main = $('main'); main.innerHTML = '';
@@ -564,8 +614,10 @@ function route() {
   if (p === 'labor') laborInit();
   if (p === 'proba') probaInit();
   document.querySelectorAll('nav.side a').forEach(a => a.classList.toggle('on', a.dataset.p === p || (!PAGES[p] && !/^f/.test(p) && a.dataset.p === 'home')));
-  $('nav.side').classList.remove('open'); window.scrollTo(0, 0);
+  closeNav(); updateProgress(); window.scrollTo(0, 0);
 }
+function closeNav() { $('nav.side').classList.remove('open'); $('#scrim').classList.remove('open'); }
 buildNav(); window.addEventListener('hashchange', route); route();
-$('#menuBtn').onclick = () => $('nav.side').classList.toggle('open');
+$('#menuBtn').onclick = () => { const o = $('nav.side').classList.toggle('open'); $('#scrim').classList.toggle('open', o); };
+$('#scrim').onclick = closeNav;
 })();

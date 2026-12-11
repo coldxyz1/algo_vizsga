@@ -5,13 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Algoritmusok és adatstruktúrák – vizsgafelkészítő</title>
 <meta name="description" content="Algo vizsga: lépésről lépésre megoldások, gyakorlófeladatok, Segédszubrutinok, bináris keresőfa, huszár útja.">
+<meta name="theme-color" content="#3b5bfd">
+<script>
+  /* téma beállítása még a kirajzolás előtt (nincs villanás) */
+  (function(){var t=null;try{t=localStorage.getItem('av-theme')}catch(e){}
+   if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+   document.documentElement.setAttribute('data-theme',t);})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%233b5bfd'/%3E%3Ctext x='16' y='22' font-size='16' font-family='monospace' font-weight='800' text-anchor='middle' fill='white'%3EA%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="top">
-  <button id="menuBtn" aria-label="Menü">☰</button>
-  <div><h1>Algo vizsga</h1><div class="sub">Algoritmusok és adatstruktúrák (MSTM065)</div></div>
+  <button id="menuBtn" class="iconbtn" aria-label="Menü"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="brand" href="#home"><span class="logo">A</span><span><h1>Algo vizsga</h1><span class="sub">Algoritmusok és adatstruktúrák · MSTM065</span></span></a>
+  <div class="spacer"></div>
+  <div class="progress" title="Megoldott vizsgafeladatok"><span id="progTxt">0/11</span><span class="bar"><i id="progBar"></i></span></div>
+  <button id="themeBtn" class="iconbtn" aria-label="Világos/sötét nézet" title="Világos / sötét nézet"></button>
 </header>
+<div class="scrim" id="scrim"></div>
 <div class="layout">
   <nav class="side"></nav>
   <main></main>
