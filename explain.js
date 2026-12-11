@@ -11,6 +11,41 @@ const GEN = {
   NUM_MTX_GEN: ['mátrix', 'sorok száma', 'oszlopok száma', 'alsó határ', 'felső határ', 'Seed'],
 };
 const RULES = [
+  /* --- PszKodIDE-biztos nevekkel írt sorok --- */
+  [/^SZAML <- 0$/, () => `A számlálót (SZAML) nullázzuk. Nem DB-nek hívjuk, mert a DB név már szerepel a Segedszubrutinok.txt-ben (a NUM_VEKT_GEN-ben), és a PszKodIDE-ben minden névnek egyedinek kell lennie.`],
+  [/^for K <- 1, (DARAB|SOROK)$/, m => `Végigmegyünk az 1..${m[1]} indexeken (${m[1] === 'DARAB' ? 'a tömb elemein' : 'a mátrix sorain'}). A ciklusváltozó K – az I foglalt a segédletben.`],
+  [/^for K <- 1, (DARAB|SOROK)-1$/, m => `A buborékrendezés külső ciklusa: ${m[1]}−1 menet kell, mert az utolsó elem a végén magától a helyére kerül. A K. menet után a K. hely már végleges.`],
+  [/^for L <- (DARAB|SOROK), K\+1, -1$/, () => `Belső ciklus <b>visszafelé</b> (a harmadik szám a lépésköz: −1). A végéről indulva a szomszédos L. és L−1. elemet hasonlítjuk, így a „legkisebb” elem felbuborékol a K. helyre.`],
+  [/^for P <- 1, OSZLOPOK$/, () => `Sorcsere: a két sor <b>minden</b> oszlopát ki kell cserélni, különben a sorok „szétesnének”.`],
+  [/^for L <- 1, OSZLOPOK$/, () => `Az aktuális sor minden oszlopán (cellájában) végigmegyünk.`],
+  [/^if T\[K\] (>=|<=|>|<) HATAR$/, m => `Feltétel (szűrés): csak a <code>T[K] ${m[1]} HATAR</code> elemekkel foglalkozunk, a többit átugorjuk. A HATAR egy saját konstans.`],
+  [/^OSSZ <- OSSZ \+ T\[K\]$/, () => `Összegzés: az eddigi összeghez hozzáadjuk az aktuális elemet.`],
+  [/^SZAML <- SZAML \+ 1$/, () => `Megszámlálás: eggyel több megfelelő elem.`],
+  [/^if SZAML > 0$/, () => `Védelem: ha egyetlen elem sem felelt meg, SZAML = 0, és nullával osztanánk.`],
+  [/^ATLAG <- OSSZ \/ (SZAML|DARAB)$/, m => `Átlag = összeg / darab. A <code>/</code> osztás eredménye mindig <b>valós</b>, ezért ATLAG típusa Valós.${m[1] === 'DARAB' ? ' Itt minden elem számít, ezért DARAB-bal osztunk.' : ''}`],
+  [/^Ki: VSTR\(ATLAG, 1\)$/, () => `<code>VSTR(szám, tizedesek)</code> a valós számot egy tizedesre kerekítve írja ki (pl. 2903.6). A PszKodIDE <b>ponttal</b> írja – a vizsgán tizedes<b>vesszővel</b> add be: 2903,6.`],
+  [/^Ki: (SZAML|MIN|MAX)$/, m => `Az eredmény kiírása – ezt írod be az „Eredmény” mezőbe.`],
+  [/^(MAX|MIN) <- T\[K\]$/, m => `Megjegyezzük az eddigi ${m[1] === 'MAX' ? 'legnagyobb' : 'legkisebb'} elemet.`],
+  [/^if T\[K\] (>|<) (MAX|MIN)$/, m => `Külön if-ben hasonlítunk az eddigi ${m[2] === 'MAX' ? 'legnagyobbal' : 'legkisebbel'} (nem „else if”-ben és nem OR-ral), mert a PszKodIDE a logikai kifejezés minden részét kiértékeli – így sosem hasonlítunk még üres változóval.`],
+  [/^if T\[L,RENDOSZ\] (<|>) T\[L-1,RENDOSZ\]$/, m => `Az L. és a fölötte lévő L−1. sort a rendezési oszlop szerint hasonlítjuk. Ha rossz sorrendben vannak, cserélni kell. Sztringeknél is működik a &lt; és &gt;.`],
+  [/^CS <- T\[L,P\]$/, () => `Csere 1. lépés: az L. sor P. elemét elmentjük a segédváltozóba (különben felülírnánk).`],
+  [/^T\[L,P\] <- T\[L-1,P\]$/, () => `Csere 2. lépés: a felső elemet lehozzuk.`],
+  [/^T\[L-1,P\] <- CS$/, () => `Csere 3. lépés: az elmentett elem kerül fel.`],
+  [/^if \(JEGY\[L\] > JEGY\[L-1\]\) OR \(\(JEGY\[L\] = JEGY\[L-1\]\) AND \(NEPTUN\[L\] < NEPTUN\[L-1\]\)\)$/, () => `Két kulcsos összehasonlítás: az L. hallgató kerüljön előre, ha <b>nagyobb a jegye</b>, VAGY ha <b>egyenlő a jegye, de kisebb a kódja</b>. A zárójelek kötelezőek, mert az AND/OR erősebb, mint az összehasonlítás.`],
+  [/^CSJ <- JEGY\[L\]$/, () => `A jegyek cseréje (3 lépés) – egész segédváltozóval.`],
+  [/^JEGY\[L\] <- JEGY\[L-1\]$/, () => `…`],
+  [/^JEGY\[L-1\] <- CSJ$/, () => `…jegyek cseréje kész.`],
+  [/^CSN <- NEPTUN\[L\]$/, () => `A hozzájuk tartozó Neptun kódokat is cseréljük, különben a kód és a jegy „elválna”. Sztring (STR_ELEM) segédváltozó kell.`],
+  [/^NEPTUN\[L\] <- NEPTUN\[L-1\]$/, () => `…`],
+  [/^NEPTUN\[L-1\] <- CSN$/, () => `…kódok cseréje kész – a hallgató két adata együtt mozgott.`],
+  [/^SZO <- T\[K,L\]$/, () => `A K. sor L. cellájában lévő sztringet egy segédváltozóba tesszük (SZO – az ST név foglalt a segédletben).`],
+  [/^for P <- 1, LENGTH\(SZO\)$/, () => `A sztring minden karakterén végigmegyünk: <code>LENGTH(SZO)</code> a sztring hossza.`],
+  [/^C <- SZO\[P\]$/, () => `A sztring P. karaktere (a sztringet is lehet indexelni). C típusa Karakter.`],
+  [/^if C IN \[(.*)\]$/, m => `Benne van-e C a <code>[${m[1]}]</code> karakterhalmazban? Az <code>IN</code> halmazba tartozást vizsgál. Az ékezetes betűk nincsenek benne.`],
+  [/^if K = 1$/, () => `Az első sornál még nincs mihez hasonlítani: ennek a darabszáma lesz a kezdőérték.`],
+  [/^(MIN|MAX) <- SZAML$/, m => `Elmentjük az új ${m[1] === 'MIN' ? 'legkisebb' : 'legnagyobb'} darabszámot.`],
+  [/^if SZAML (<|>) (MIN|MAX)$/, m => `A többi sornál: ha ${m[1] === '<' ? 'kevesebb' : 'több'} karaktert találtunk, mint az eddigi ${m[1] === '<' ? 'legkevesebb' : 'legtöbb'}, felülírjuk. (Külön if-ben, mert a PszKodIDE minden feltételrészt kiértékel – az első sornál ${m[2]} még üres lenne.)`],
+  /* --- régi (eredeti jelölésű) sorok --- */
   [/^\/\*(.*)\*\/$/, m => `Megjegyzés: nem hajtódik végre, csak az olvasónak (és a javítónak) segít. Érdemes a nagyobb részek elé írni.`],
   [/^(NUM_VEKT_GEN|STR_VEKT_GEN|STR_MTX_GEN|NUM_MTX_GEN)\((.*)\)$/, m => {
     const args = m[2].split(',').map(s => s.trim()), names = GEN[m[1]];
@@ -103,13 +138,14 @@ const JELLEG_WHY = {
   'I,M,O': 'I,M,O: bemenet, közben módosul, és kimenet is.',
 };
 const ID_WHY = {
-  I: 'A for ciklus változója – minden ciklushoz kell egy.', J: 'A belső ciklus változója (egymásba ágyazott ciklusnál külön változó kell).', K: 'A harmadik (legbelső) ciklus változója.',
+  I: 'A for ciklus változója – minden ciklushoz kell egy.', J: 'A belső ciklus változója (egymásba ágyazott ciklusnál külön változó kell).', K: 'A (külső) ciklus változója – az I név foglalt a segédletben.',
   SZ: 'Az I másolata, amit számjegyekre bontunk.', JO: 'Jelző: megfelel-e az aktuális szám.', DB: 'Számláló.', OSSZ: 'Gyűjtőváltozó az összeghez.',
   ATLAG: 'Osztás eredménye, ezért Valós.', A1: 'Az 1. állítás értéke.', A2: 'A 2. állítás értéke.', VAN: 'Jelző: volt-e már megfelelő elem.',
   CS: 'A háromlépéses cseréhez kell.', CSJ: 'A jegyek cseréjéhez.', CSN: 'A kódok cseréjéhez (más típus, ezért külön változó).',
   A: 'Ide generáljuk az adatokat.', R: 'A sugarak – külön vektor, mert külön Seed-del generáljuk.', SZOG: 'A szögek – külön vektor, saját Seed-del.',
   KER: 'Körönként változik, és tört szám (π miatt).', TER: 'Körönként változik, és tört szám (π miatt).', MAX: 'Az eddigi legnagyobb.', MIN: 'Az eddigi legkisebb.',
   FORD: 'A szám megfordítva – ezzel hasonlítjuk az eredetit.', ST: 'Egy cella sztringje, hogy a karaktereit vizsgálhassuk.', C: 'Egyetlen karakter a sztringből.',
+  T: 'Ide generáljuk az adatokat (az A név a segédletben foglalt).', L: 'Belső ciklus változója (a J név foglalt a segédletben).', P: 'A legbelső ciklus változója.', SZAML: 'Számláló (a DB név foglalt a segédletben).', SZO: 'Egy cella sztringje (az ST név foglalt a segédletben).',
   NEPTUN: 'A rendezés után ebből olvassuk ki az eredményt.', JEGY: 'A rendezés kulcsa.',
 };
 function rowWhy(r) { return [ID_WHY[r[1]] || '', TYPE_WHY[r[2]] || '', JELLEG_WHY[r[3]] || ''].filter(Boolean).join(' '); }

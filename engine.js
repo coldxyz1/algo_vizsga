@@ -102,7 +102,7 @@ function buildDigits(p) {
   return {
     type: 't1', title: '1. feladat – számjegyek vizsgálata',
     text: `Hány olyan egész szám van a [${p.tol},${p.ig}] intervallumban, ${c.text}?`,
-    consts: `Konstans:\n\nTOL ${p.tol}\nIG ${p.ig}`,
+    consts: `TOL ${p.tol}\nIG ${p.ig}`,
     table: [
       ['Ciklusváltozó (a vizsgált szám)', 'I', 'Egész', 'M'],
       ['A szám még meg nem vizsgált része', 'SZ', 'Egész', 'M'],
@@ -146,7 +146,7 @@ function buildStatements(p) {
   return {
     type: 't1', title: '1. feladat – két állítás',
     text: `Hány olyan egész szám van a [${p.tol}, ${p.ig}] intervallumban, amelyre az alábbi két állítás ${p.logic === 'both' ? 'mindegyike igaz' : p.logic === 'none' ? 'egyike sem igaz' : 'közül ' + L.text}?<br><br><b>1. ÁLLÍTÁS:</b> ${s1.text}<br><b>2. ÁLLÍTÁS:</b> ${s2.text}`,
-    consts: `Konstans:\n\nTOL ${p.tol}\nIG ${p.ig}`,
+    consts: `TOL ${p.tol}\nIG ${p.ig}`,
     table: [
       ['Ciklusváltozó (a vizsgált szám)', 'I', 'Egész', 'M'],
       ['Az 1. állítás igazsága', 'A1', 'Logikai', 'M'],
@@ -183,6 +183,7 @@ const AGG = {
   max:   { word: 'legnagyobb értékét', id: 'MAX' },
   min:   { word: 'legkisebb értékét', id: 'MIN' },
 };
+/* ---- PszKodIDE-biztos nevek: a Segedszubrutinok.txt azonosítóit (A, N, M, TOL, IG, SEED, DB, I, J, HOSSZ, ST, SZ) NEM használjuk ---- */
 function buildVector(p) {
   const a = NUM_VEKT_GEN(p.n, p.tol, p.ig, p.seed);
   const rel = p.rel === '>' ? 'nagyobb' : p.rel === '<' ? 'kisebb' : p.rel === '>=' ? 'nagyobb vagy egyenlő' : 'kisebb vagy egyenlő';
@@ -190,22 +191,21 @@ function buildVector(p) {
   const sel = a.filter(test);
   const sum = sel.reduce((s, x) => s + x, 0);
   let answer, ak = 'int', code, table;
-  const head =
-`NUM_VEKT_GEN(A, N, TOL, IG, SEED)`;
-  const base = [['A generált számok', 'A', 'NUM_VEKTOR', 'M'], ['Ciklusváltozó', 'I', 'Egész', 'M']];
+  const head = `NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, MAG)`;
+  const base = [['A generált számok', 'T', 'NUM_VEKTOR', 'M'], ['Ciklusváltozó', 'K', 'Egész', 'M']];
   if (p.agg === 'avg') {
     answer = sel.length ? fmt1(sum / sel.length) : '-'; ak = 'real1';
-    table = [...base, ['A feltételnek megfelelő elemek összege', 'OSSZ', 'Egész', 'M'], ['A feltételnek megfelelő elemek száma', 'DB', 'Egész', 'M'], ['Az átlag', 'ATLAG', 'Valós', 'M,O']];
+    table = [...base, ['A feltételnek megfelelő elemek összege', 'OSSZ', 'Egész', 'M'], ['A feltételnek megfelelő elemek száma', 'SZAML', 'Egész', 'M'], ['Az átlag', 'ATLAG', 'Valós', 'M,O']];
     code = `${head}
 OSSZ <- 0
-DB <- 0
-for I <- 1, N
-  if A[I] ${p.rel} HATAR
-    OSSZ <- OSSZ + A[I]
-    DB <- DB + 1
-if DB > 0
-  ATLAG <- OSSZ / DB
-  Ki: ATLAG
+SZAML <- 0
+for K <- 1, DARAB
+  if T[K] ${p.rel} HATAR
+    OSSZ <- OSSZ + T[K]
+    SZAML <- SZAML + 1
+if SZAML > 0
+  ATLAG <- OSSZ / SZAML
+  Ki: VSTR(ATLAG, 1)
 else
   Ki: "Nincs ilyen elem!"`;
   } else if (p.agg === 'sum') {
@@ -213,64 +213,63 @@ else
     table = [...base, ['A feltételnek megfelelő elemek összege', 'OSSZ', 'Egész', 'M,O']];
     code = `${head}
 OSSZ <- 0
-for I <- 1, N
-  if A[I] ${p.rel} HATAR
-    OSSZ <- OSSZ + A[I]
+for K <- 1, DARAB
+  if T[K] ${p.rel} HATAR
+    OSSZ <- OSSZ + T[K]
 Ki: OSSZ`;
   } else if (p.agg === 'count') {
     answer = String(sel.length);
-    table = [...base, ['A feltételnek megfelelő elemek száma', 'DB', 'Egész', 'M,O']];
+    table = [...base, ['A feltételnek megfelelő elemek száma', 'SZAML', 'Egész', 'M,O']];
     code = `${head}
-DB <- 0
-for I <- 1, N
-  if A[I] ${p.rel} HATAR
-    DB <- DB + 1
-Ki: DB`;
+SZAML <- 0
+for K <- 1, DARAB
+  if T[K] ${p.rel} HATAR
+    SZAML <- SZAML + 1
+Ki: SZAML`;
   } else {
     const isMax = p.agg === 'max', id = isMax ? 'MAX' : 'MIN';
     answer = sel.length ? String(isMax ? Math.max(...sel) : Math.min(...sel)) : '-';
     table = [...base, ['Találtunk-e már megfelelő elemet', 'VAN', 'Logikai', 'M'], [isMax ? 'A legnagyobb megfelelő elem' : 'A legkisebb megfelelő elem', id, 'Egész', 'M,O']];
     code = `${head}
 VAN <- hamis
-for I <- 1, N
-  if A[I] ${p.rel} HATAR
+for K <- 1, DARAB
+  if T[K] ${p.rel} HATAR
     if NOT VAN
-      ${id} <- A[I]
+      ${id} <- T[K]
       VAN <- igaz
-    else if A[I] ${isMax ? '>' : '<'} ${id}
-      ${id} <- A[I]
+    else
+      if T[K] ${isMax ? '>' : '<'} ${id}
+        ${id} <- T[K]
 if VAN
   Ki: ${id}
 else
   Ki: "Nincs ilyen elem!"`;
   }
   const aggStep = {
-    avg: `<b>Átlag:</b> két dolgot gyűjtünk egyszerre – az összeget (<code>OSSZ</code>) és a darabszámot (<code>DB</code>). A végén <code>ATLAG <- OSSZ / DB</code>; a „/” osztás eredménye valós. Nullával osztás ellen védekezünk (<code>if DB > 0</code>).`,
+    avg: `<b>Átlag:</b> két dolgot gyűjtünk egyszerre – az összeget (<code>OSSZ</code>) és a darabszámot (<code>SZAML</code>). A végén <code>ATLAG <- OSSZ / SZAML</code>; a „/” osztás eredménye valós. A <code>VSTR(ATLAG, 1)</code> egy tizedesre kerekítve írja ki (ponttal – a beadásnál vesszőre cseréld!). Nullával osztás ellen védekezünk (<code>if SZAML > 0</code>).`,
     sum: `<b>Összegzés tétele:</b> <code>OSSZ</code> 0-ról indul, minden megfelelő elemnél hozzáadjuk az elemet.`,
-    count: `<b>Megszámlálás tétele:</b> <code>DB</code> 0-ról indul, minden megfelelő elemnél 1-gyel nő.`,
-    max: `<b>Feltételes maximumkeresés:</b> nem indulhatunk A[1]-ről, mert lehet, hogy az nem felel meg. Ezért a <code>VAN</code> jelző mutatja, találtunk-e már megfelelőt: az elsőt elmentjük, a többit összehasonlítjuk.`,
-    min: `<b>Feltételes minimumkeresés:</b> nem indulhatunk A[1]-ről, mert lehet, hogy az nem felel meg. Ezért a <code>VAN</code> jelző mutatja, találtunk-e már megfelelőt: az elsőt elmentjük, a többit összehasonlítjuk.`,
+    count: `<b>Megszámlálás tétele:</b> <code>SZAML</code> 0-ról indul, minden megfelelő elemnél 1-gyel nő.`,
+    max: `<b>Feltételes maximumkeresés:</b> nem indulhatunk T[1]-ről, mert lehet, hogy az nem felel meg. A <code>VAN</code> jelző mutatja, találtunk-e már megfelelőt. Az összehasonlítás egy <b>külön if</b>-be kerül az else alá, mert a PszKodIDE a logikai kifejezések minden részét kiértékeli – így sosem hasonlítunk egy még üres MAX-szal.`,
+    min: `<b>Feltételes minimumkeresés:</b> nem indulhatunk T[1]-ről, mert lehet, hogy az nem felel meg. A <code>VAN</code> jelző mutatja, találtunk-e már megfelelőt. Az összehasonlítás egy <b>külön if</b>-be kerül az else alá, mert a PszKodIDE a logikai kifejezések minden részét kiértékeli – így sosem hasonlítunk egy még üres MIN-nel.`,
   }[p.agg];
   return {
     type: 't2', title: '2. feladat – generált vektor feldolgozása',
     text: `A NUM_VEKT_GEN szubrutin segítségével generáljon ${p.n} darab egész számot a [${p.tol},${p.ig}] intervallumban ${p.seed}-${sfx(p.seed)} Seed értékkel, majd határozza meg a generált adatokra a ${p.thr}-${p.thr % 1000 === 0 ? 'nél' : 'nál'} ${rel} értékű adatok ${AGG[p.agg].word}!` + (p.agg === 'avg' ? '<br><br><span class="tag red">FONTOS</span> Az eredményt egy tizedesjegyre kerekítve adja meg!' : ''),
-    consts: `Konstans:\n\nN ${p.n}\nTOL ${p.tol}\nIG ${p.ig}\nSEED ${p.seed}\nHATAR ${p.thr}`,
-    table, code,
+    consts: `DARAB ${p.n}\nALSO ${p.tol}\nFELSO ${p.ig}\nMAG ${p.seed}\nHATAR ${p.thr}`,
+    seged: true, table, code,
     steps: [
-      `<b>Generálás a segédletből:</b> a NUM_VEKT_GEN fejléce <code>NUM_VEKT_GEN(A,N,TOL,IG,SEED)</code>: A a kimeneti vektor (O), a többi bemenet (I). Egyetlen hívással megkapjuk a ${p.n} számot. A típust (<code>NUM_VEKTOR</code>) nem kell újra deklarálni – a segédletben már szerepel.`,
+      `<b>Generálás a segédletből:</b> a NUM_VEKT_GEN fejléce <code>NUM_VEKT_GEN(A,N,TOL,IG,SEED)</code> – ezek a <i>szubrutin saját</i> paraméternevei. Mi a saját neveinkkel hívjuk: <code>NUM_VEKT_GEN(T, DARAB, ALSO, FELSO, MAG)</code>. A sorrend a fontos: tömb, darab, alsó határ, felső határ, Seed. A <code>NUM_VEKTOR</code> típus a segédletben már létezik.`,
+      `<b>Miért nem A, N, I, DB?</b> Mert ezek a nevek már szerepelnek a Segedszubrutinok.txt szubrutinjaiban, és a PszKodIDE-ben egy névnek egyedinek kell lennie. Ezért a saját változóink: T (tömb), K (ciklusváltozó), SZAML (számláló).`,
       `<b>Miért mindig ugyanaz a „véletlen”?</b> A <code>RANDOMSEED(SEED)</code> rögzíti a generátor kezdőállapotát, így ugyanazzal a Seed-del mindig ugyanazt a sorozatot kapjuk – ezért van egyértelmű helyes válasz.`,
-      `<b>Szűrés:</b> for ciklussal végigmegyünk A[1]..A[N]-en, és csak az <code>A[I] ${p.rel} ${p.thr}</code> elemekkel foglalkozunk.`,
+      `<b>Szűrés:</b> for ciklussal végigmegyünk T[1]..T[DARAB]-on, és csak a <code>T[K] ${p.rel} ${p.thr}</code> elemekkel foglalkozunk.`,
       aggStep,
-      `<b>Futtatás:</b> a feltételnek ${sel.length} elem felel meg, összegük ${sum}.` + (p.agg === 'avg' ? ` Átlag = ${sum} / ${sel.length} = ${(sel.length ? sum / sel.length : 0).toFixed(4).replace('.', ',')}… → egy tizedesre kerekítve <b>${answer}</b> (tizedesvesszővel írd be!).` : ` Eredmény: <b>${answer}</b>.`),
+      `<b>Futtatás:</b> a feltételnek ${sel.length} elem felel meg, összegük ${sum}.` + (p.agg === 'avg' ? ` Átlag = ${sum} / ${sel.length} = ${(sel.length ? sum / sel.length : 0).toFixed(4).replace('.', ',')}… → a PszKodIDE kiírja: ${sel.length ? (Math.round(sum / sel.length * 10) / 10).toFixed(1) : '-'} → beadva: <b>${answer}</b> (tizedesvesszővel!).` : ` Eredmény: <b>${answer}</b>.`),
     ],
     data: { kind: 'vec', a, hl: a.map(test) },
     answer, answerKind: ak,
   };
 }
 
-/* =====================================================================
-   3. FELADATTÍPUS – körcikkek, sztringmátrix rendezése, Neptun-lista
-   ===================================================================== */
 function buildCircles(p) {
   const PI = 3.1415;
   const r = NUM_VEKT_GEN(p.n, p.rtol, p.rig, p.rseed), s = NUM_VEKT_GEN(p.n, p.stol, p.sig, p.sseed);
@@ -282,42 +281,45 @@ function buildCircles(p) {
   }
   const avg = tot / p.n;
   const word = isArea ? 'területeinek' : 'kerületeinek';
-  const formula = isArea ? 'R[I]*R[I]*PI*SZOG[I]/360' : '2*R[I]*PI*SZOG[I]/360 + 2*R[I]';
+  const v = isArea ? 'TER' : 'KER';
+  const formula = isArea ? 'R[K]*R[K]*PI*SZOG[K]/360' : '2*R[K]*PI*SZOG[K]/360 + 2*R[K]';
   return {
     type: 't3', title: '3. feladat – körcikkek',
     text: `A NUM_VEKT_GEN szubrutin segítségével generáljon ${p.n} db körcikket úgy, hogy a körcikkek sugarai az [${p.rtol},${p.rig}] intervallumba, a körcikkek középponti szögei pedig az [${p.stol},${p.sig}] intervallumba essenek (azaz a szögek fokban adottak)! A sugarakat ${p.rseed}-${sfx(p.rseed)}, a szögeket ${p.sseed}-${sfx(p.sseed)} Seed értékkel generálja! Határozza meg a körcikkek ${word} átlagát!<br><br><span class="tag red">FONTOS</span> A számoláshoz szükséges Pi érték 3.1415 legyen! Az eredményt egy tizedesjegyre kerekítve adja meg!` +
       (isArea ? '' : '<br><span class="tag">SEGÍTSÉG</span> A körcikk kerületének meghatározásához először számítsa ki a teljes kör kerületét (2·r·PI)! Ezután arányosítással határozza meg a körív hosszát, figyelembe véve, hogy a teljes körhöz 360 fok tartozik! A körív hosszához adja hozzá a sugarakat is!'),
-    consts: `Konstans:\n\nN ${p.n}\nPI 3.1415\nRTOL ${p.rtol}\nRIG ${p.rig}\nRSEED ${p.rseed}\nSTOL ${p.stol}\nSIG ${p.sig}\nSSEED ${p.sseed}`,
+    consts: `DARAB ${p.n}\nPI 3.1415\nRALSO ${p.rtol}\nRFELSO ${p.rig}\nRMAG ${p.rseed}\nSZALSO ${p.stol}\nSZFELSO ${p.sig}\nSZMAG ${p.sseed}`,
+    seged: true,
     table: [
       ['A körcikkek sugarai', 'R', 'NUM_VEKTOR', 'M'],
       ['A körcikkek középponti szögei (fokban)', 'SZOG', 'NUM_VEKTOR', 'M'],
-      [isArea ? 'Az aktuális körcikk területe' : 'Az aktuális körcikk kerülete', isArea ? 'TER' : 'KER', 'Valós', 'M'],
+      [isArea ? 'Az aktuális körcikk területe' : 'Az aktuális körcikk kerülete', v, 'Valós', 'M'],
       [isArea ? 'A területek összege' : 'A kerületek összege', 'OSSZ', 'Valós', 'M'],
       [isArea ? 'A területek átlaga' : 'A kerületek átlaga', 'ATLAG', 'Valós', 'M,O'],
-      ['Ciklusváltozó', 'I', 'Egész', 'M'],
+      ['Ciklusváltozó', 'K', 'Egész', 'M'],
     ],
     code:
-`NUM_VEKT_GEN(R, N, RTOL, RIG, RSEED)
-NUM_VEKT_GEN(SZOG, N, STOL, SIG, SSEED)
+`NUM_VEKT_GEN(R, DARAB, RALSO, RFELSO, RMAG)
+NUM_VEKT_GEN(SZOG, DARAB, SZALSO, SZFELSO, SZMAG)
 OSSZ <- 0
-for I <- 1, N
-  ${isArea ? 'TER' : 'KER'} <- ${formula}
-  OSSZ <- OSSZ + ${isArea ? 'TER' : 'KER'}
-ATLAG <- OSSZ / N
-Ki: ATLAG`,
+for K <- 1, DARAB
+  ${v} <- ${formula}
+  OSSZ <- OSSZ + ${v}
+ATLAG <- OSSZ / DARAB
+Ki: VSTR(ATLAG, 1)`,
     steps: [
-      `<b>Két külön generálás:</b> a sugarak és a szögek külön Seed-del készülnek, ezért <b>két</b> NUM_VEKT_GEN hívás kell, két külön vektorba (R és SZOG). Az azonos indexű elemek tartoznak össze: R[I] és SZOG[I] együtt adják az I. körcikket.`,
+      `<b>Két külön generálás:</b> a sugarak és a szögek külön Seed-del készülnek, ezért <b>két</b> NUM_VEKT_GEN hívás kell, két külön vektorba (R és SZOG). Az azonos indexű elemek tartoznak össze: R[K] és SZOG[K] együtt adják a K. körcikket. A sorrend is számít: előbb a sugarak, aztán a szögek.`,
       isArea
-        ? `<b>Terület arányosítással:</b> a teljes kör területe r²·π, ennek α/360 része a körcikk: <code>R[I]*R[I]*PI*SZOG[I]/360</code>.`
-        : `<b>Kerület arányosítással:</b> a teljes kör kerülete 2·r·π; a körív ennek α/360 része: 2·r·π·α/360. A körcikk kerülete = körív + a két sugár: <code>2*R[I]*PI*SZOG[I]/360 + 2*R[I]</code>. (Ne felejtsd el a 2·r-t!)`,
-      `<b>Saját konstans:</b> a PI-t konstansként vesszük fel (3.1415) – a feladat így kéri, nem a pontos π-t!`,
-      `<b>Átlag:</b> összegzés tétele + a végén osztás N-nel (itt minden elem számít, nincs szűrés).`,
-      `<b>Futtatás:</b> összeg ≈ ${tot.toFixed(3).replace('.', ',')}, átlag ≈ ${avg.toFixed(4).replace('.', ',')} → <b>${fmt1(avg)}</b>.`,
+        ? `<b>Terület arányosítással:</b> a teljes kör területe r²·π, ennek α/360 része a körcikk: <code>R[K]*R[K]*PI*SZOG[K]/360</code>.`
+        : `<b>Kerület arányosítással:</b> a teljes kör kerülete 2·r·π; a körív ennek α/360 része: 2·r·π·α/360. A körcikk kerülete = körív + a két sugár: <code>2*R[K]*PI*SZOG[K]/360 + 2*R[K]</code>. (Ne felejtsd el a 2·r-t!)`,
+      `<b>Saját konstansok:</b> a PI-t konstansként vesszük fel (3.1415 – tizedes<b>ponttal</b>!). A határokat és Seed-eket is konstansba tesszük, olyan nevekkel, amelyek nem ütköznek a segédlet neveivel (TOL, IG, SEED foglalt!).`,
+      `<b>Átlag:</b> összegzés tétele + a végén osztás DARAB-bal (itt minden elem számít, nincs szűrés). Mivel osztunk és π-vel szorzunk, a KER, OSSZ, ATLAG mind <b>Valós</b>.`,
+      `<b>Futtatás:</b> összeg ≈ ${tot.toFixed(3).replace('.', ',')}, átlag ≈ ${avg.toFixed(4).replace('.', ',')} → <code>VSTR(ATLAG, 1)</code> kiírja: ${(Math.round(avg * 10) / 10).toFixed(1)} → beadva: <b>${fmt1(avg)}</b>.`,
     ],
-    data: { kind: 'table', head: ['I', 'R[I]', 'SZOG[I]', isArea ? 'TER' : 'KER'], rows },
+    data: { kind: 'table', head: ['K', 'R[K]', 'SZOG[K]', v], rows },
     answer: fmt1(avg), answerKind: 'real1',
   };
 }
+
 function sfx(n) { /* Seed rag: 1-es, 2-es, 20-as, 30-as ... */
   const map = { 0: 'ás', 1: 'es', 2: 'es', 3: 'as', 4: 'es', 5: 'ös', 6: 'os', 7: 'es', 8: 'as', 9: 'es' };
   if (n % 10 !== 0) return map[n % 10];
@@ -328,7 +330,6 @@ function sfx(n) { /* Seed rag: 1-es, 2-es, 20-as, 30-as ... */
 function buildMatrix(p) {
   const A = STR_MTX_GEN(p.n, p.m, p.len, p.seed);
   const orig = A.map(r => r.slice());
-  // buborékrendezés a kódban szereplő módon (stabil)
   const B = A.map(r => r.slice());
   for (let i = 0; i < p.n - 1; i++)
     for (let j = p.n - 1; j > i; j--) {
@@ -339,32 +340,33 @@ function buildMatrix(p) {
   return {
     type: 't3', title: '3. feladat – sztringmátrix rendezése',
     text: `A STR_MTX_GEN szubrutin segítségével generáljon egy ${p.n} soros és ${p.m} oszlopos, ${p.len} karakter hosszú sztringeket tartalmazó mátrixot ${p.seed}-${sfx(p.seed)} Seed értékkel, majd rendezze a mátrix sorait a ${p.col}. oszlop szerint ${p.dir === 'asc' ? 'növekvő' : 'csökkenő'} sorrendbe! Adja meg az első ${p.k} db karakterét annak a sztringnek, amelyik az így előállt mátrix ${p.row}. sorának ${p.ocol}. oszlopába került!`,
-    consts: `Konstans:\n\nN ${p.n}\nM ${p.m}\nHOSSZ ${p.len}\nSEED ${p.seed}\nOSZLOP ${p.col}`,
+    consts: `SOROK ${p.n}\nOSZLOPOK ${p.m}\nSZHOSSZ ${p.len}\nMAG ${p.seed}\nRENDOSZ ${p.col}`,
+    seged: true,
     table: [
-      ['A generált mátrix', 'A', 'STR_MTX', 'M'],
+      ['A generált mátrix', 'T', 'STR_MTX', 'M'],
       ['Csere segédváltozója', 'CS', 'STR_ELEM', 'M'],
-      ['Külső ciklusváltozó', 'I', 'Egész', 'M'],
-      ['Belső ciklusváltozó', 'J', 'Egész', 'M'],
-      ['Oszlopindex a sorcseréhez', 'K', 'Egész', 'M'],
+      ['Külső ciklusváltozó', 'K', 'Egész', 'M'],
+      ['Belső ciklusváltozó', 'L', 'Egész', 'M'],
+      ['Oszlopindex a sorcseréhez', 'P', 'Egész', 'M'],
     ],
     code:
-`STR_MTX_GEN(A, N, M, HOSSZ, SEED)
-/* Buborékrendezés az OSZLOP. oszlop szerint, ${p.dir === 'asc' ? 'növekvő' : 'csökkenő'} sorrendben */
-for I <- 1, N-1
-  for J <- N, I+1, -1
-    if A[J,OSZLOP] ${p.dir === 'asc' ? '<' : '>'} A[J-1,OSZLOP]
+`STR_MTX_GEN(T, SOROK, OSZLOPOK, SZHOSSZ, MAG)
+/* Buborékrendezés a RENDOSZ. oszlop szerint, ${p.dir === 'asc' ? 'növekvő' : 'csökkenő'} sorrendben */
+for K <- 1, SOROK-1
+  for L <- SOROK, K+1, -1
+    if T[L,RENDOSZ] ${p.dir === 'asc' ? '<' : '>'} T[L-1,RENDOSZ]
       /* A teljes sorok cseréje */
-      for K <- 1, M
-        CS <- A[J,K]
-        A[J,K] <- A[J-1,K]
-        A[J-1,K] <- CS
-Ki: COPY(A[${p.row},${p.ocol}], 1, ${p.k})`,
+      for P <- 1, OSZLOPOK
+        CS <- T[L,P]
+        T[L,P] <- T[L-1,P]
+        T[L-1,P] <- CS
+Ki: COPY(T[${p.row},${p.ocol}], 1, ${p.k})`,
     steps: [
-      `<b>Generálás:</b> <code>STR_MTX_GEN(A,N,M,HOSSZ,SEED)</code> – egy hívás feltölti a ${p.n}×${p.m}-es mátrixot ${p.len} hosszú véletlen sztringekkel. A típus (STR_MTX, STR_ELEM) a segédletből jön.`,
-      `<b>Mi a „sorok rendezése oszlop szerint”?</b> A sorokat úgy rakjuk sorba, hogy a ${p.col}. oszlop értékei ${p.dir === 'asc' ? 'növekvők' : 'csökkenők'} legyenek – de a sorok <i>egyben</i> mozognak: ha két sort cserélünk, mind az ${p.m} elemüket cserélni kell (belső <code>for K</code> ciklus).`,
-      `<b>Buborékrendezés (a gyakorlatok formája):</b> <code>for I <- 1, N-1</code>, belül <code>for J <- N, I+1, -1</code> (visszafelé), és a szomszédos J. és J-1. sort hasonlítjuk. Így minden menetben a legkisebb${p.dir === 'asc' ? '' : ' (csökkenőnél a legnagyobb)'} elem „felbuborékol” az I. helyre.`,
+      `<b>Generálás:</b> <code>STR_MTX_GEN(T, SOROK, OSZLOPOK, SZHOSSZ, MAG)</code> – egy hívás feltölti a ${p.n}×${p.m}-es mátrixot ${p.len} hosszú véletlen sztringekkel. A típusok (STR_MTX, STR_ELEM) a segédletből jönnek. (A, N, M, HOSSZ, SEED, I, J foglalt nevek a segédletben, ezért T, SOROK, OSZLOPOK, SZHOSSZ, MAG, K, L a saját neveink.)`,
+      `<b>Mi a „sorok rendezése oszlop szerint”?</b> A sorokat úgy rakjuk sorba, hogy a ${p.col}. oszlop értékei ${p.dir === 'asc' ? 'növekvők' : 'csökkenők'} legyenek – de a sorok <i>egyben</i> mozognak: ha két sort cserélünk, mind az ${p.m} elemüket cserélni kell (belső <code>for P</code> ciklus).`,
+      `<b>Buborékrendezés (a gyakorlatok formája):</b> <code>for K <- 1, SOROK-1</code>, belül <code>for L <- SOROK, K+1, -1</code> (visszafelé), és a szomszédos L. és L−1. sort hasonlítjuk. Így minden menetben a legkisebb${p.dir === 'asc' ? '' : ' (csökkenőnél a legnagyobb)'} elem „felbuborékol” a K. helyre.`,
       `<b>Sztringek összehasonlítása:</b> a &lt; és &gt; sztringekre is működik, karakterkód szerint balról jobbra (a nagybetűk a kisbetűk előtt vannak, az ékezetes betűk a végén).`,
-      `<b>Az eredmény kiolvasása:</b> <code>COPY(A[${p.row},${p.ocol}], 1, ${p.k})</code> – a sztring első ${p.k} karaktere (COPY(sztring, kezdőpozíció, hossz)).`,
+      `<b>Az eredmény kiolvasása:</b> <code>COPY(T[${p.row},${p.ocol}], 1, ${p.k})</code> – a sztring első ${p.k} karaktere (COPY(sztring, kezdőpozíció, hossz)).`,
       `<b>Eredmény:</b> a rendezett mátrix ${p.row}. sorának ${p.ocol}. eleme: <code>${esc(B[p.row - 1][p.ocol - 1])}</code> → <b>${esc(ans)}</b>. Figyelj a kis- és nagybetűkre, valamint a 0 (nulla) és O (betű) különbségére!`,
     ],
     data: { kind: 'mtx', before: orig, after: B, col: p.col, row: p.row, ocol: p.ocol },
@@ -375,7 +377,6 @@ Ki: COPY(A[${p.row},${p.ocol}], 1, ${p.k})`,
 function buildNeptun(p) {
   const nep = STR_VEKT_GEN(p.n, p.len, p.nseed), jegy = NUM_VEKT_GEN(p.n, 1, 5, p.jseed);
   const idx = nep.map((_, i) => i);
-  // buborékrendezés stabilan, a kód szerint
   for (let i = 0; i < p.n - 1; i++)
     for (let j = p.n - 1; j > i; j--) {
       const a = idx[j], b = idx[j - 1];
@@ -386,36 +387,36 @@ function buildNeptun(p) {
   return {
     type: 't3', title: '3. feladat – rendezés két kulcs szerint (Neptun)',
     text: `Egy hallgatói nyilvántartásban ${p.n} hallgató szerepel. Mindenkinek két adata van, az egyik a Neptun kód, a másik egy érdemjegy. Az adatokat véletlenszerűen generáljuk. A Neptun kódokat a STR_VEKT_GEN szubrutinnal (${p.n} db, ${p.len} karakter hosszú sztring, ${p.nseed}-${sfx(p.nseed)} Seed értékkel), az érdemjegyeket a NUM_VEKT_GEN szubrutinnal (${p.n} db egész szám 1-től 5-ig, ${p.jseed}-${sfx(p.jseed)} Seed értékkel)! A generált adatokat összetartozóknak tekintve (azaz pl. a tömbök első elemei az első hallgató két adata), készítsen olyan rendezett listát, amely az érdemjegyek szerint csökkenő, azon belül (azaz azonos jegyek esetén) pedig Neptun kódok szerint növekvő! Adja meg az így keletkezett lista ${p.pos}. helyére került hallgató Neptun kódját!`,
-    consts: `Konstans:\n\nN ${p.n}\nHOSSZ ${p.len}\nNSEED ${p.nseed}\nJTOL 1\nJIG 5\nJSEED ${p.jseed}\nHELY ${p.pos}`,
+    consts: `DARAB ${p.n}\nKODHOSSZ ${p.len}\nKODMAG ${p.nseed}\nJEGYALSO 1\nJEGYFELSO 5\nJEGYMAG ${p.jseed}\nHELY ${p.pos}`,
+    seged: true,
     table: [
       ['A hallgatók Neptun kódjai', 'NEPTUN', 'STR_VEKTOR', 'M,O'],
       ['A hallgatók érdemjegyei', 'JEGY', 'NUM_VEKTOR', 'M'],
       ['Csere segédváltozója (kód)', 'CSN', 'STR_ELEM', 'M'],
       ['Csere segédváltozója (jegy)', 'CSJ', 'Egész', 'M'],
-      ['Külső ciklusváltozó', 'I', 'Egész', 'M'],
-      ['Belső ciklusváltozó', 'J', 'Egész', 'M'],
+      ['Külső ciklusváltozó', 'K', 'Egész', 'M'],
+      ['Belső ciklusváltozó', 'L', 'Egész', 'M'],
     ],
     code:
-`STR_VEKT_GEN(NEPTUN, N, HOSSZ, NSEED)
-NUM_VEKT_GEN(JEGY, N, JTOL, JIG, JSEED)
+`STR_VEKT_GEN(NEPTUN, DARAB, KODHOSSZ, KODMAG)
+NUM_VEKT_GEN(JEGY, DARAB, JEGYALSO, JEGYFELSO, JEGYMAG)
 /* Buborékrendezés: jegy szerint csökkenő, azon belül Neptun szerint növekvő */
-for I <- 1, N-1
-  for J <- N, I+1, -1
-    if (JEGY[J] > JEGY[J-1]) OR
-       ((JEGY[J] = JEGY[J-1]) AND (NEPTUN[J] < NEPTUN[J-1]))
+for K <- 1, DARAB-1
+  for L <- DARAB, K+1, -1
+    if (JEGY[L] > JEGY[L-1]) OR ((JEGY[L] = JEGY[L-1]) AND (NEPTUN[L] < NEPTUN[L-1]))
       /* Az összetartozó adatokat együtt cseréljük */
-      CSJ <- JEGY[J]
-      JEGY[J] <- JEGY[J-1]
-      JEGY[J-1] <- CSJ
-      CSN <- NEPTUN[J]
-      NEPTUN[J] <- NEPTUN[J-1]
-      NEPTUN[J-1] <- CSN
+      CSJ <- JEGY[L]
+      JEGY[L] <- JEGY[L-1]
+      JEGY[L-1] <- CSJ
+      CSN <- NEPTUN[L]
+      NEPTUN[L] <- NEPTUN[L-1]
+      NEPTUN[L-1] <- CSN
 Ki: NEPTUN[HELY]`,
     steps: [
-      `<b>Két generálás, két tömb:</b> a kódok STR_VEKT_GEN-nel (STR_VEKTOR), a jegyek NUM_VEKT_GEN-nel (NUM_VEKTOR, TOL=1, IG=5) készülnek. Az I. hallgató adatai: NEPTUN[I] és JEGY[I] – ezek „összetartoznak”.`,
-      `<b>Két rendezési kulcs:</b> elsődleges a jegy (csökkenő), másodlagos a Neptun kód (növekvő). A J. elem akkor kerüljön a J-1. elé, ha <i>nagyobb a jegye</i>, VAGY <i>ugyanakkora a jegye és kisebb a kódja</i>.`,
-      `<b>Együtt cserélünk!</b> Ha csak a jegyeket cserélnénk, a kódok „elválnának” a jegyüktől. Ezért mindkét tömbben cserélünk (két segédváltozóval, mert a típusuk különböző). Alternatíva: rekordtípus (HALLGATO Rekord NEPTUN, JEGY) vagy indextábla – mindhárom jó megoldás.`,
-      `<b>Zárójelezés:</b> az AND erősebb, mint az OR, de vizsgán mindig tegyél zárójelet – így biztosan helyes és olvasható.`,
+      `<b>Két generálás, két tömb:</b> a kódok STR_VEKT_GEN-nel (STR_VEKTOR), a jegyek NUM_VEKT_GEN-nel (NUM_VEKTOR, 1-től 5-ig) készülnek. A K. hallgató adatai: NEPTUN[K] és JEGY[K] – ezek „összetartoznak”.`,
+      `<b>Két rendezési kulcs:</b> elsődleges a jegy (csökkenő), másodlagos a Neptun kód (növekvő). Az L. elem akkor kerüljön az L−1. elé, ha <i>nagyobb a jegye</i>, VAGY <i>ugyanakkora a jegye és kisebb a kódja</i>.`,
+      `<b>Együtt cserélünk!</b> Ha csak a jegyeket cserélnénk, a kódok „elválnának” a jegyüktől. Ezért mindkét tömbben cserélünk (két segédváltozóval, mert a típusuk különböző).`,
+      `<b>Egy sorba írd a feltételt</b> és tegyél zárójeleket: <code>(JEGY[L] > JEGY[L-1]) OR ((JEGY[L] = JEGY[L-1]) AND (NEPTUN[L] < NEPTUN[L-1]))</code>. Itt a teljes kiértékelés nem gond, mert minden index érvényes.`,
       `<b>Ellenőrzés:</b> a jegyek eloszlása: ${counts.map(([g, c]) => `${g}-es: ${c} db`).join(', ')}. A ${p.pos}. hely ${(() => { let acc = 0; for (const [g, c] of counts) { if (p.pos <= acc + c) return `a ${g}-es jegyűek között van (${p.pos - acc}. a ${g}-esek közül)`; acc += c; } return ''; })()}.`,
       `<b>Eredmény:</b> <b>${esc(ans)}</b> (kis- és nagybetű számít!).`,
     ],
@@ -510,7 +511,7 @@ function buildPalindrome(p) {
   return {
     type: 't1', title: '1. feladat – palindrom számok',
     text: `Hány olyan egész szám van a [${p.tol},${p.ig}] intervallumban, amely palindrom (azaz visszafelé olvasva is ugyanaz a szám, pl. 121, 3443)?`,
-    consts: `Konstans:\n\nTOL ${p.tol}\nIG ${p.ig}`,
+    consts: `TOL ${p.tol}\nIG ${p.ig}`,
     table: [
       ['Ciklusváltozó (a vizsgált szám)', 'I', 'Egész', 'M'],
       ['A szám még meg nem fordított része', 'SZ', 'Egész', 'M'],
@@ -543,50 +544,56 @@ Ki: DB`,
 
 /* --- sztringmátrix: angol kisbetűk soronként, minimum/maximum --- */
 const CHARCLS = {
-  lower: { text: 'angol kisbetűket', cond: "(C >= 'a') AND (C <= 'z')", js: c => c >= 'a' && c <= 'z', note: "angol kisbetű = 'a'..'z' (ékezetes betűk NEM számítanak)" },
-  upper: { text: 'angol nagybetűket', cond: "(C >= 'A') AND (C <= 'Z')", js: c => c >= 'A' && c <= 'Z', note: "angol nagybetű = 'A'..'Z' (ékezetesek nélkül)" },
-  digit: { text: 'számjegyeket', cond: "(C >= '0') AND (C <= '9')", js: c => c >= '0' && c <= '9', note: "számjegy = '0'..'9'" },
+  lower: { set: "['a'..'z']", text: 'angol kisbetűket', cond: "(C >= 'a') AND (C <= 'z')", js: c => c >= 'a' && c <= 'z', note: "angol kisbetű = 'a'..'z' (ékezetes betűk NEM számítanak)" },
+  upper: { set: "['A'..'Z']", text: 'angol nagybetűket', cond: "(C >= 'A') AND (C <= 'Z')", js: c => c >= 'A' && c <= 'Z', note: "angol nagybetű = 'A'..'Z' (ékezetesek nélkül)" },
+  digit: { set: "['0'..'9']", text: 'számjegyeket', cond: "(C >= '0') AND (C <= '9')", js: c => c >= '0' && c <= '9', note: "számjegy = '0'..'9'" },
 };
 function buildLetterCount(p) {
   const A = STR_MTX_GEN(p.n, p.m, p.len, p.seed), cls = CHARCLS[p.cls], isMin = p.agg !== 'max';
   const per = A.map(r => r.reduce((s, x) => s + [...x].filter(cls.js).length, 0));
   const best = isMin ? Math.min(...per) : Math.max(...per);
   const row = per.indexOf(best) + 1;
+  const id = isMin ? 'MIN' : 'MAX';
   return {
     type: 't3', title: '3. feladat – karakterek számolása a sztringmátrixban',
     text: `A STR_MTX_GEN szubrutin segítségével generáljon egy ${p.n} soros és ${p.m} oszlopos, ${p.len} karakter hosszú sztringeket tartalmazó mátrixot ${p.seed}-${sfx(p.seed)} Seed értékkel, majd számolja meg soronként a(z) ${cls.text}! Adja meg, hogy abban a sorban, amelyikben a ${isMin ? 'legkevesebb' : 'legtöbb'} van, hány ilyen karakter található!`,
-    consts: `Konstans:\n\nN ${p.n}\nM ${p.m}\nHOSSZ ${p.len}\nSEED ${p.seed}`,
+    consts: `SOROK ${p.n}\nOSZLOPOK ${p.m}\nSZHOSSZ ${p.len}\nMAG ${p.seed}`,
+    seged: true,
     table: [
-      ['A generált mátrix', 'A', 'STR_MTX', 'M'],
-      ['Az aktuális sztring', 'ST', 'STR_ELEM', 'M'],
+      ['A generált mátrix', 'T', 'STR_MTX', 'M'],
+      ['Az aktuális sztring', 'SZO', 'STR_ELEM', 'M'],
       ['Az aktuális karakter', 'C', 'Karakter', 'M'],
-      ['Az aktuális sorban talált karakterek száma', 'DB', 'Egész', 'M'],
-      [isMin ? 'A legkisebb soronkénti darabszám' : 'A legnagyobb soronkénti darabszám', isMin ? 'MIN' : 'MAX', 'Egész', 'M,O'],
-      ['Sorindex', 'I', 'Egész', 'M'],
-      ['Oszlopindex', 'J', 'Egész', 'M'],
-      ['Karakterpozíció', 'K', 'Egész', 'M'],
+      ['Az aktuális sorban talált karakterek száma', 'SZAML', 'Egész', 'M'],
+      [isMin ? 'A legkisebb soronkénti darabszám' : 'A legnagyobb soronkénti darabszám', id, 'Egész', 'M,O'],
+      ['Sorindex', 'K', 'Egész', 'M'],
+      ['Oszlopindex', 'L', 'Egész', 'M'],
+      ['Karakterpozíció', 'P', 'Egész', 'M'],
     ],
     code:
-`STR_MTX_GEN(A, N, M, HOSSZ, SEED)
-for I <- 1, N
-  /* Az I. sor karaktereinek megszámolása */
-  DB <- 0
-  for J <- 1, M
-    ST <- A[I,J]
-    for K <- 1, LENGTH(ST)
-      C <- ST[K]
-      if ${cls.cond}
-        DB <- DB + 1
+`STR_MTX_GEN(T, SOROK, OSZLOPOK, SZHOSSZ, MAG)
+for K <- 1, SOROK
+  /* A K. sor karaktereinek megszámolása */
+  SZAML <- 0
+  for L <- 1, OSZLOPOK
+    SZO <- T[K,L]
+    for P <- 1, LENGTH(SZO)
+      C <- SZO[P]
+      if C IN ${cls.set}
+        SZAML <- SZAML + 1
   /* ${isMin ? 'Minimum' : 'Maximum'}kiválasztás a sorok darabszámain */
-  if (I = 1) OR (DB ${isMin ? '<' : '>'} ${isMin ? 'MIN' : 'MAX'})
-    ${isMin ? 'MIN' : 'MAX'} <- DB
-Ki: ${isMin ? 'MIN' : 'MAX'}`,
+  if K = 1
+    ${id} <- SZAML
+  else
+    if SZAML ${isMin ? '<' : '>'} ${id}
+      ${id} <- SZAML
+Ki: ${id}`,
     steps: [
-      `<b>Generálás:</b> <code>STR_MTX_GEN(A,N,M,HOSSZ,SEED)</code> – ${p.n} sor, ${p.m} oszlop, minden cellában egy ${p.len} karakteres sztring.`,
+      `<b>Generálás:</b> <code>STR_MTX_GEN(T, SOROK, OSZLOPOK, SZHOSSZ, MAG)</code> – ${p.n} sor, ${p.m} oszlop, minden cellában egy ${p.len} karakteres sztring.`,
       `<b>Mit számolunk?</b> Soronként az összes cella összes karakterét megnézzük, és megszámoljuk, hány ${cls.note}. Egy sorban így ${p.m}·${p.len} = ${p.m * p.len} karaktert vizsgálunk.`,
-      `<b>Három egymásba ágyazott ciklus:</b> I a sorokon, J az oszlopokon, K egy sztring karakterein megy végig. A sztring K. karaktere: <code>ST[K]</code>, a hossza: <code>LENGTH(ST)</code>.`,
-      `<b>DB nullázása a soron belül:</b> <code>DB <- 0</code> a sor-ciklus <i>belsejében</i>, de a J-ciklus <i>előtt</i> van – így minden sor 0-ról kezd számolni.`,
-      `<b>${isMin ? 'Minimum' : 'Maximum'}kiválasztás:</b> az első sor darabszáma lesz a kezdő ${isMin ? 'MIN' : 'MAX'} (<code>I = 1</code>), utána csak akkor írjuk felül, ha ${isMin ? 'kisebbet' : 'nagyobbat'} találunk.`,
+      `<b>Három egymásba ágyazott ciklus:</b> K a sorokon, L az oszlopokon, P egy sztring karakterein megy végig. A sztring P. karaktere: <code>SZO[P]</code>, a hossza: <code>LENGTH(SZO)</code>.`,
+      `<b>Halmazzal egyszerű:</b> <code>C IN ${cls.set}</code> igaz, ha C benne van a halmazban. Az ékezetes betűk (á, é, ő…) nincsenek benne.`,
+      `<b>SZAML nullázása a soron belül:</b> <code>SZAML <- 0</code> a sor-ciklus <i>belsejében</i>, de az L-ciklus <i>előtt</i> van – így minden sor 0-ról kezd számolni.`,
+      `<b>${isMin ? 'Minimum' : 'Maximum'}kiválasztás – PszKodIDE-biztosan:</b> az első sornál (<code>K = 1</code>) eltesszük a darabszámot, a többinél egy <b>külön if</b>-ben hasonlítunk. Ha <code>(K = 1) OR (SZAML ${isMin ? '<' : '>'} ${id})</code> lenne, az első sornál hibát kapnánk, mert a PszKodIDE mindkét oldalt kiértékeli, és ${id}-nek ekkor még nincs értéke.`,
       `<b>Futtatás:</b> soronként: ${per.map((d, i) => `${i + 1}. sor: ${d}`).join(', ')}. A ${isMin ? 'legkevesebb' : 'legtöbb'} a(z) ${row}. sorban van → eredmény: <b>${best}</b>.`,
     ],
     data: { kind: 'lc', A, per, row, cls: p.cls },

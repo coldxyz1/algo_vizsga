@@ -379,3 +379,4 @@ b.mk{color:var(--accent);background:var(--accent-soft);border-radius:3px}
 .boxes code{flex:none}
 section.card.eli{scroll-margin-top:130px}
 .board div.tgt{box-shadow:inset 0 0 0 3px var(--warn)}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
