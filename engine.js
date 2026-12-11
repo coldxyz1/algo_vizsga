@@ -145,7 +145,7 @@ function buildStatements(p) {
   const total = p.ig - p.tol + 1;
   return {
     type: 't1', title: '1. feladat – két állítás',
-    text: `Hány olyan egész szám van a [${p.tol}, ${p.ig}] intervallumban, amelyre az alábbi két állítás közül ${L.text}?<br><br><b>1. ÁLLÍTÁS:</b> ${s1.text}<br><b>2. ÁLLÍTÁS:</b> ${s2.text}`,
+    text: `Hány olyan egész szám van a [${p.tol}, ${p.ig}] intervallumban, amelyre az alábbi két állítás ${p.logic === 'both' ? 'mindegyike igaz' : p.logic === 'none' ? 'egyike sem igaz' : 'közül ' + L.text}?<br><br><b>1. ÁLLÍTÁS:</b> ${s1.text}<br><b>2. ÁLLÍTÁS:</b> ${s2.text}`,
     consts: `Konstans:\n\nTOL ${p.tol}\nIG ${p.ig}`,
     table: [
       ['Ciklusváltozó (a vizsgált szám)', 'I', 'Egész', 'M'],
@@ -506,6 +506,7 @@ const EXAM = [
   { id: 'e1a', group: 1, build: () => buildDigits({ tol: 123, ig: 4567, cond: 'allOdd' }), expect: '370' },
   { id: 'e1b', group: 1, build: () => buildStatements({ tol: 123, ig: 789, s1: 'odd', s2: 'tens5', logic: 'exact' }), expect: '333' },
   { id: 'e1c', group: 1, build: () => buildStatements({ tol: 123, ig: 789, s1: 'odd', s2: 'tens5', logic: 'least' }), expect: '632' },
+  { id: 'e1d', group: 1, build: () => buildStatements({ tol: 123, ig: 789, s1: 'odd', s2: 'tens5', logic: 'both' }) },
   { id: 'e2a', group: 2, build: () => buildVector({ n: 80, tol: 0, ig: 5000, seed: 2, rel: '>', thr: 1000, agg: 'avg' }), expect: '2903,6' },
   { id: 'e2b', group: 2, build: () => buildVector({ n: 100, tol: 0, ig: 5000, seed: 1, rel: '<', thr: 2000, agg: 'sum' }), expect: '42442' },
   { id: 'e3a', group: 3, build: () => buildCircles({ n: 50, rtol: 1, rig: 100, rseed: 20, stol: 1, sig: 360, sseed: 30, what: 'per' }), expect: '258,2' },
@@ -514,6 +515,7 @@ const EXAM = [
   { id: 'e4a', group: 4, build: () => buildBST({ seq: [20, 12, 28, 8, 16, 25, 35, 10, 5, 14, 18, 30, 23, 27, 15] }) },
   { id: 'e4b', group: 4, build: () => buildBST({ seq: [18, 21, 24, 22, 10, 4, 33, 9, 5, 1, 17, 19, 25, 12, 14] }) },
   { id: 'e4c', group: 4, build: () => buildKnight({ n: 5, corner: 'bl' }) },
+  { id: 'e4d', group: 4, build: () => buildKnight({ n: 5, corner: 'tr' }) },
 ];
 
 /* =====================================================================

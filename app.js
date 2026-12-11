@@ -256,7 +256,7 @@ function knightCard(t, opts = {}) {
       <div class="status" data-r="st"></div>
     </div></details>
     <details><summary>${I.bulb}Hogyan gondolkodj (magyarázat)</summary><div class="body"><ol class="steps">
-      <li><b>Sorok számozása:</b> a jegyzetben <code>TABLA[S,O]</code>, ahol S=1 a <i>legfelső</i> sor. A bal alsó mező így (${N},1). Az 1. irány <code>LEPS[1]=-2, LEPO[1]=1</code>: két sorral fel, egy oszloppal jobbra.</li>
+      <li><b>Sorok számozása:</b> a jegyzetben <code>TABLA[S,O]</code>, ahol S=1 a <i>legfelső</i> sor. A bal alsó mező így (${N},1), a jobb felső (1,${N}); ebben a feladatban a kezdőmező (${t.start[0]},${t.start[1]}). Az 1. irány <code>LEPS[1]=-2, LEPO[1]=1</code>: két sorral fel, egy oszloppal jobbra.</li>
       <li><b>Kezdés:</b> a kezdőmezőre 1 kerül, a <code>PROBAL(2, AKT)</code> hívással indul a keresés (a 2. lépést keressük).</li>
       <li><b>Minden lépésnél</b> az irányokat 1-től 8-ig próbáljuk; az első, ami a táblán belül van és üres mezőre visz, nyer. Oda írjuk a lépés sorszámát, és rekurzívan keressük a következőt.</li>
       <li><b>Visszalépés:</b> ha egy mezőből egyik irány sem jó (mind kivezet a tábláról vagy foglalt mezőre visz), a hívás sikertelenül tér vissza, és a hívó <b>törli</b> az utolsó beírt számot (TABLA ← 0). Az <i>első visszalépés előtti állapot</i> az, amikor a huszár először elakad – ezt kell a táblába írni.</li>
@@ -379,9 +379,9 @@ PAGES.home = () => {
     <div class="row"><a class="btn" href="#f1" style="text-decoration:none">Kezdjük az 1. feladattal ${I.arrow}</a><a href="#proba"><button class="ghost">Próbavizsga</button></a></div>
     <div class="stats">
       <div class="stat"><b>4</b><span>feladattípus</span></div>
-      <div class="stat"><b>11</b><span>kidolgozott vizsgafeladat</span></div>
+      <div class="stat"><b>${A.EXAM.length}</b><span>kidolgozott vizsgafeladat</span></div>
       <div class="stat"><b>∞</b><span>gyakorlófeladat</span></div>
-      <div class="stat"><b>${done}/11</b><span>a te haladásod</span></div>
+      <div class="stat"><b>${done}/${A.EXAM.length}</b><span>a te haladásod</span></div>
     </div>
   </section>
   <a class="feature" href="#iras"><span class="ic">${I.pen}</span><div><b>Nem megy a táblázat és a kód írása? Kezdd itt.</b><span>Az alapoktól: mi kerül a táblázatba, melyik típus és jelleg, hogyan épül fel az algoritmus, hogyan fut egy ciklus – nyomkövetéssel és közös példával.</span></div>${I.arrow}</a>
