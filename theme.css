@@ -168,8 +168,5 @@ main{view-transition-name:page}
 /* a <- soha ne váljon nyíllá */
 *{font-variant-ligatures:none}
 code,pre,kbd,.trace,.mono,textarea,input{font-feature-settings:"liga" 0,"calt" 0}
-/* a kurzor ne fagyjon be / ugorjon oldalváltáskor */
-.cur-dot{view-transition-name:cur-dot}.cur-ring{view-transition-name:cur-ring}
-::view-transition-group(cur-dot),::view-transition-group(cur-ring){animation:none}
-::view-transition-old(cur-dot),::view-transition-old(cur-ring){display:none}
-::view-transition-new(cur-dot),::view-transition-new(cur-ring){animation:none}
+/* a kurzor élő marad oldalváltáskor is */
+.cur-dot,.cur-ring{view-transition-name:none}

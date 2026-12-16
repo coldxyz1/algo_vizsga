@@ -48,13 +48,13 @@
     const dot = document.createElement('div'), ring = document.createElement('div'); dot.className = 'cur-dot'; ring.className = 'cur-ring';
     document.body.append(dot, ring); document.documentElement.classList.add('has-cur');
     let x = -100, y = -100, rx = x, ry = y, shown = false;
-    addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; x = e.clientX; y = e.clientY; if (!shown) { rx = x; ry = y; shown = true; }
+    addEventListener('mousemove', e => { x = e.clientX; y = e.clientY; if (!shown) { rx = x; ry = y; shown = true; }
       const t = e.target; const typing = t.closest && t.closest('input,textarea,select,[contenteditable]');
             ring.classList.toggle('act', !typing && !!(t.closest && t.closest('a,button,summary,label,.opt,[data-a]'))); }, { passive: true });
-    addEventListener('pointerdown', () => ring.classList.add('down')); addEventListener('pointerup', () => ring.classList.remove('down'));
+    addEventListener('mousedown', e => { x = rx = e.clientX; y = ry = e.clientY; ring.classList.add('down'); }); addEventListener('mouseup', () => ring.classList.remove('down')); addEventListener('blur', () => ring.classList.remove('down'));
     document.addEventListener('mouseleave', () => { dot.style.opacity = ring.style.opacity = 0; });
     document.addEventListener('mouseenter', () => { dot.style.opacity = ring.style.opacity = ''; });
-    (function loop() { rx += (x - rx) * 0.2; ry += (y - ry) * 0.2;
+    (function loop() { if (Math.hypot(x - rx, y - ry) > 160) { rx = x; ry = y; } rx += (x - rx) * 0.28; ry += (y - ry) * 0.28;
       dot.style.transform = `translate3d(${x}px,${y}px,0)`; ring.style.transform = `translate3d(${rx}px,${ry}px,0)`; requestAnimationFrame(loop); })();
   }
 
