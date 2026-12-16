@@ -1,5 +1,5 @@
 /* hálózat-első service worker: mindig a friss verziót kéri, offline a mentett másolatot adja */
-const C = 'algo-v13';
+const C = 'algo-v14';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

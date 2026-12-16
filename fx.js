@@ -104,7 +104,7 @@
   }
 
   window.FX = { confetti, scramble, trace, after(main) { const h = main.querySelector('h2'); scramble(h); trace(main); } };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { boot(); cursor(); }); else { boot(); cursor(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
   /* PWA: hálózat-első service worker */
   if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
