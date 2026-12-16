@@ -1397,7 +1397,8 @@ function route() {
 }
 function closeNav() { $('nav.side').classList.remove('open'); $('#scrim').classList.remove('open'); }
 function go() { const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!RM && document.startViewTransition && window.__booted) document.startViewTransition(route); else route(); window.__booted = 1; }
+  const pg = (location.hash || '#home').slice(1).split('/')[0], same = pg === window.__lastPg; window.__lastPg = pg;
+  if (!RM && !same && document.startViewTransition && window.__booted) document.startViewTransition(route); else route(); window.__booted = 1; }
 buildNav(); window.addEventListener('hashchange', go); go();
 $('#menuBtn').onclick = () => { const o = $('nav.side').classList.toggle('open'); $('#scrim').classList.toggle('open', o); };
 $('#scrim').onclick = closeNav;
