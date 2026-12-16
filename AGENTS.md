@@ -86,3 +86,6 @@ Keep commit messages short and in Hungarian, like the existing history.
 - Confirm the PszKodIDE-specific claims against the real program: the name-clash behaviour, and whether "A táblázat vágólapra másolása" output matches the exam field's expected format.
 - If the student sends real exam parameters for the `reported` tasks, update those `EXAM` entries and remove `reported`.
 - More worked tasks would also extend the walkthrough automatically, because `buildWalk` works from any builder output.
+
+## Arculat (2026-12)
+- `theme.css` a `style.css` fölött: kockás füzetlap / PszKodIDE éjjel, kék ceruza + sárga kiemelő. `fx.js`: betöltő, oldalváltás (View Transitions), fénypont, címkeverés, kurzor, konfetti, kezdőlapi futó program. PWA: `manifest.webmanifest`, `sw.js` (hálózat-első).

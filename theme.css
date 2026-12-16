@@ -1,0 +1,170 @@
+/* =====================================================================
+   algo_vizsga – „Füzetlap / IDE éjjel” arculat (a style.css fölé töltve)
+   Világos: kockás füzetlap, kék ceruza, sárga szövegkiemelő, piros tanári toll.
+   Sötét: PszKodIDE éjjel – mélykék szerkesztő, ugyanazok a jelölők.
+   ===================================================================== */
+:root{
+  --bg:#EDF1F7; --bg2:#E3E9F3; --panel:#FFFFFF; --panel2:#F6F8FC; --ink:#15203A; --muted:#58657F;
+  --line:#D8DFEB; --line2:#C2CCDE; --grid:rgba(43,89,195,.085);
+  --accent:#2B59C3; --accent2:#2B59C3; --accent-ink:#FFFFFF; --accent-soft:#E7EEFC; --accent-line:#B9CBF2;
+  --hl:#FFD43B; --hl-soft:rgba(255,212,59,.42);
+  --ok:#1F8A5B; --ok-soft:#E2F4EB; --bad:#D23B3B; --bad-soft:#FCE9E8; --warn:#9A5800; --warn-soft:#FFF3D6;
+  --code:#121A2E; --code-ink:#E4EAF6; --code-line:#223052;
+  --shadow:0 1px 0 rgba(21,32,58,.06),0 8px 24px -16px rgba(21,32,58,.28);
+  --shadow-lg:0 1px 0 rgba(21,32,58,.06),0 22px 44px -22px rgba(21,32,58,.45);
+  --radius:14px;
+  --font:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --display:"Bricolage Grotesque","Atkinson Hyperlegible",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"Cascadia Code",Menlo,Consolas,monospace;
+}
+:root[data-theme=dark]{
+  --bg:#0D1322; --bg2:#121A2D; --panel:#141C30; --panel2:#18223A; --ink:#E7ECF7; --muted:#9AA6C2;
+  --line:#243050; --line2:#2F3D61; --grid:rgba(126,162,255,.055);
+  --accent:#7EA2FF; --accent2:#7EA2FF; --accent-ink:#0B1020; --accent-soft:#1B2747; --accent-line:#33467A;
+  --hl:#FFD43B; --hl-soft:rgba(255,212,59,.22);
+  --ok:#4FD08F; --ok-soft:#10291E; --bad:#FF7B7B; --bad-soft:#341A1D; --warn:#F6B851; --warn-soft:#30240F;
+  --code:#0A0F1C; --code-ink:#DFE6F4; --code-line:#1C2742;
+  --shadow:0 1px 0 rgba(0,0,0,.35),0 10px 26px -16px rgba(0,0,0,.75);
+  --shadow-lg:0 1px 0 rgba(0,0,0,.35),0 24px 48px -20px rgba(0,0,0,.85);
+}
+
+/* ---------- papír / szerkesztő háttér ---------- */
+body{background-color:var(--bg);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-attachment:fixed;font-size:16px;line-height:1.62}
+::selection{background:var(--hl);color:#15203A}
+
+/* ---------- tipográfia ---------- */
+h2{font-family:var(--display);font-weight:700;letter-spacing:-.025em;font-size:clamp(28px,3.4vw,40px);line-height:1.08;margin-bottom:10px}
+h3{font-family:var(--display);font-weight:650;letter-spacing:-.012em}
+.brand h1,.toc a b,a.feature b,.card-head h3{font-family:var(--display)}
+.lead{font-size:17px;max-width:68ch}
+.eyebrow{text-transform:none;letter-spacing:0;font-size:14.5px;font-weight:700;color:var(--accent);font-family:var(--font)}
+.mini-h,.why-h,.eli-l,table.ds th,nav.side .grp,.codewrap .bar,.cf-h{text-transform:none!important;letter-spacing:0!important}
+.mini-h{font-size:13.5px}
+table.ds th{font-size:13px}
+
+/* ---------- fejléc ---------- */
+header.top{background:color-mix(in srgb,var(--panel) 86%,transparent)}
+.logo{background:var(--ink);color:var(--hl);border-radius:9px;box-shadow:none;font-size:14px;letter-spacing:-.04em}
+:root[data-theme=dark] .logo{background:var(--hl);color:#15203A}
+.progress .bar i{background:var(--accent)}
+
+/* ---------- oldalsáv: projektfa ---------- */
+nav.side{background:color-mix(in srgb,var(--panel) 92%,transparent)}
+nav.side .grp{font-family:var(--mono);font-size:12.5px;font-weight:700;color:var(--muted);margin:18px 10px 4px;display:flex;align-items:center;gap:6px}
+nav.side .grp::before{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translate(-2px,-2px);opacity:.7}
+nav.side a{margin:1px 0 1px 12px;border-left:1px dashed var(--line2);border-radius:0 9px 9px 0;padding:7px 10px;font-weight:600;position:relative}
+nav.side a .ic{background:transparent;border:1px solid var(--line2);color:var(--muted);border-radius:7px;width:25px;height:25px}
+nav.side a:hover{background:var(--accent-soft)}
+nav.side a.on{background:linear-gradient(transparent 22%,var(--hl-soft) 22%,var(--hl-soft) 88%,transparent 88%);color:var(--ink);border-left:3px solid var(--hl)}
+nav.side a.on .ic{background:var(--ink);color:var(--hl);border-color:var(--ink)}
+:root[data-theme=dark] nav.side a.on .ic{background:var(--hl);color:#15203A;border-color:var(--hl)}
+
+/* ---------- kártyák, jelölők ---------- */
+.card,.toc a,a.feature,details,.walk{position:relative}
+.card{border-color:var(--line);box-shadow:var(--shadow)}
+.task::before{background:var(--accent)}
+.answer{background:var(--hl-soft);color:var(--ink);border:0;border-bottom:2px solid var(--hl);border-radius:4px 4px 0 0}
+.fb.ok{background:var(--ok-soft);color:var(--ok)}
+.fb.bad{background:transparent;color:var(--bad);text-decoration:underline wavy var(--bad);text-decoration-thickness:1px;text-underline-offset:4px;padding-left:0}
+.badge{border-radius:6px}
+.badge.ok{background:var(--hl-soft);color:var(--ink)}
+ol.steps li::before,.num,.dirs .h{background:var(--accent);color:var(--accent-ink)}
+.walk-bar i{background:var(--accent)}
+a.feature{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent)}
+a.feature .ic{background:var(--ink);color:var(--hl)}
+:root[data-theme=dark] a.feature .ic{background:var(--hl);color:#15203A}
+a.feature:hover{border-left-color:var(--hl)}
+.toc a .ic{background:transparent;border:1.5px solid var(--accent);color:var(--accent)}
+
+/* gombok: lapos kék ceruza */
+button,.btn{background:var(--accent);box-shadow:0 2px 0 color-mix(in srgb,var(--accent) 60%,#000);border-radius:10px}
+button:hover{box-shadow:0 3px 0 color-mix(in srgb,var(--accent) 60%,#000);filter:brightness(1.06)}
+button:active{transform:translateY(2px);box-shadow:0 0 0 transparent}
+button.ghost,button.opt,.copy{box-shadow:none}
+
+/* kódblokkok: a fejléc mondatkezdő */
+.codewrap .bar{font-family:var(--font);font-size:12.5px;font-weight:700;color:#8F9BB8}
+.codewrap .bar .dots i{background:#26324F}
+
+/* ---------- pointer-követő fénypont (Hyperplexed „Magical hover effect” alapján) ---------- */
+@media (hover:hover) and (pointer:fine){
+  .card::after,.toc a::after,a.feature::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;
+    background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--accent) 10%,transparent),transparent 45%)}
+  .card:hover::after,.toc a:hover::after,a.feature:hover::after{opacity:1}
+}
+
+/* ---------- kezdőlap: futó program ---------- */
+.hero2{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:center;margin:4px 0 30px}
+.hero2 h2{font-size:clamp(34px,5vw,58px);line-height:1;margin:6px 0 14px}
+.hero2 .lead{margin-bottom:20px}
+.hero2 .mine{font-size:14.5px;color:var(--muted);margin-top:14px}
+.hero2 .mine b{color:var(--ink)}
+.trace{background:var(--code);color:var(--code-ink);border-radius:16px;border:1px solid var(--code-line);box-shadow:var(--shadow-lg);overflow:hidden;font-family:var(--mono)}
+.trace .tb{display:flex;align-items:center;gap:8px;padding:9px 14px;border-bottom:1px solid var(--code-line);font:700 12.5px var(--font);color:#8F9BB8}
+.trace .tb i{width:9px;height:9px;border-radius:50%;background:#26324F}
+.trace .tb span{margin-left:auto;color:var(--hl);font-family:var(--mono);font-weight:700}
+.trace pre{margin:0;padding:12px 0;font:14px/1.75 var(--mono)}
+.trace .ln2{display:block;padding:0 16px 0 34px;position:relative;transition:background .18s}
+.trace .ln2.on{background:rgba(255,212,59,.13)}
+.trace .ln2.on::before{content:"";position:absolute;left:12px;top:50%;width:0;height:0;border:6px solid transparent;border-left:9px solid var(--hl);transform:translateY(-50%)}
+.trace .kw{color:#82AAFF;font-weight:700}.trace .nu{color:#FAB387}
+.trace table{width:100%;border-collapse:collapse;font-size:12.5px}
+.trace th,.trace td{padding:5px 10px;text-align:center;border-top:1px solid var(--code-line)}
+.trace th{color:#8F9BB8;font-weight:700;font-family:var(--font)}
+.trace tr.new td{animation:rowin .35s ease}
+.trace td.t{color:#7BE3A6}.trace td.f{color:#FF9A9A}
+.trace .tout{display:flex;justify-content:space-between;padding:9px 14px;border-top:1px solid var(--code-line);font-size:13px;color:#8F9BB8}
+.trace .tout b{color:var(--hl);font-size:15px}
+.trace .tbody{max-height:150px;overflow:hidden}
+@keyframes rowin{from{background:rgba(255,212,59,.25)}to{background:transparent}}
+@media (max-width:880px){.hero2{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- egyedi kurzor (lerp követő gyűrű) ---------- */
+.cur-dot,.cur-ring{position:fixed;left:0;top:0;pointer-events:none;z-index:9999;opacity:0;transition:opacity .2s}
+.cur-dot{width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:var(--ink)}
+.cur-ring{width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:1.5px solid var(--accent);transition:opacity .2s,width .2s,height .2s,margin .2s,border-radius .2s,background .2s,border-color .2s}
+.cur-ring.act{width:52px;height:52px;margin:-26px 0 0 -26px;background:var(--hl-soft);border-color:var(--hl)}
+.cur-ring.txt{width:4px;height:28px;margin:-14px 0 0 -2px;border-radius:2px;background:var(--accent);border-color:var(--accent)}
+.cur-ring.down{transform-origin:center;scale:.8}
+html.has-cur,html.has-cur body,html.has-cur a,html.has-cur button,html.has-cur summary,html.has-cur label{cursor:none}
+html.has-cur input,html.has-cur textarea,html.has-cur select{cursor:text}
+html.has-cur .cur-dot,html.has-cur .cur-ring{opacity:1}
+
+/* ---------- betöltőképernyő ---------- */
+#boot{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:var(--bg);transition:clip-path .55s cubic-bezier(.7,0,.2,1)}
+#boot.go{clip-path:inset(0 0 100% 0)}
+#boot .bx{width:min(360px,82vw);font-family:var(--mono);color:var(--ink)}
+#boot .k{display:inline-block;padding:2px 8px;border:1px solid var(--line2);border-bottom-width:3px;border-radius:6px;font-weight:800;margin-right:8px}
+#boot .bar{height:6px;background:var(--line);border-radius:99px;margin:14px 0 8px;overflow:hidden}
+#boot .bar i{display:block;height:100%;width:0;background:var(--accent)}
+#boot .st{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+#boot .ok{opacity:0;color:var(--ok);font-weight:700;margin-top:6px;font-size:13.5px;transition:opacity .2s}
+#boot.done .ok{opacity:1}
+
+/* ---------- oldalváltás (View Transitions API – Kevin Powell nyomán) ---------- */
+main{view-transition-name:page}
+::view-transition-old(page){animation:.18s ease-in both vt-out}
+::view-transition-new(page){animation:.32s cubic-bezier(.2,.8,.2,1) both vt-in}
+@keyframes vt-out{to{opacity:0;transform:translateY(-8px)}}
+@keyframes vt-in{from{opacity:0;transform:translateY(14px)}}
+
+/* ---------- konfetti ---------- */
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:9998}
+
+/* ---------- mobil hüvelykujj-zóna ---------- */
+@media (max-width:700px){
+  .answerbar{position:sticky;bottom:max(8px,env(safe-area-inset-bottom));z-index:6;box-shadow:var(--shadow-lg);background:var(--panel)}
+  .walk-top{position:sticky;bottom:max(8px,env(safe-area-inset-bottom));z-index:6;background:var(--panel);padding:8px;border-radius:12px;box-shadow:var(--shadow-lg);order:9}
+  .hero2 h2{font-size:36px}
+}
+@media (prefers-reduced-motion:reduce){
+  #boot{display:none}
+  ::view-transition-old(page),::view-transition-new(page){animation:none}
+  .cur-dot,.cur-ring{display:none}
+}
+
+/* a <- soha ne váljon nyíllá */
+*{font-variant-ligatures:none}
+code,pre,kbd,.trace,.mono,textarea,input{font-feature-settings:"liga" 0,"calt" 0}

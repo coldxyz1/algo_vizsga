@@ -491,16 +491,19 @@ const PAGES = {};
 PAGES.home = () => {
   const sv = solved(), done = A.EXAM.filter(e => sv[e.id]).length;
   return `
-  <section class="hero">
-    <span class="eyebrow">GKNB_MSTM065 · vizsgafelkészítő</span>
-    <h2>Algoritmusok és adatstruktúrák</h2>
-    <p>Minden vizsgafeladat lépésről lépésre, a Segedszubrutinok.txt használatával és a jegyzet pszeudokódjával – plusz végtelen gyakorlófeladat, ugyanazzal a véletlengenerátorral, mint a PszKodIDE.</p>
-    <div class="row"><a class="btn" href="#f1" style="text-decoration:none">Kezdjük az 1. feladattal ${I.arrow}</a><a href="#proba"><button class="ghost">Próbavizsga</button></a></div>
-    <div class="stats">
-      <div class="stat"><b>4</b><span>feladattípus</span></div>
-      <div class="stat"><b>${A.EXAM.length}</b><span>kidolgozott vizsgafeladat</span></div>
-      <div class="stat"><b>∞</b><span>gyakorlófeladat</span></div>
-      <div class="stat"><b>${done}/${A.EXAM.length}</b><span>a te haladásod</span></div>
+  <section class="hero2">
+    <div>
+      <span class="eyebrow">GKNB_MSTM065 vizsgafelkészítő</span>
+      <h2>Algoritmusok és adatstruktúrák</h2>
+      <p class="lead">Minden vizsgafeladat lépésről lépésre, a Segedszubrutinok.txt-vel és a jegyzet pszeudokódjával. A gyakorlófeladatok ugyanazzal a véletlengenerátorral készülnek, mint a PszKodIDE-ben, így az eredményed pontosan ellenőrizhető.</p>
+      <div class="row"><a class="btn" href="#f1" style="text-decoration:none">Kezdés az 1. feladattal</a><a href="#lepesek"><button class="ghost">Teljes végigvezetés</button></a></div>
+      <p class="mine">Megoldottál <b>${done} / ${A.EXAM.length}</b> vizsgafeladatot. ${done ? 'Folytasd ott, ahol abbahagytad.' : 'Az első helyes válasz után itt látod a haladásod.'}</p>
+    </div>
+    <div class="trace" aria-label="Egy számláló program futása lépésenként">
+      <div class="tb"><i></i><i></i><i></i>Így fut le egy 1. típusú feladat<span>K = 120</span></div>
+      <pre><span class="ln2">DB <span class="kw">&lt;-</span> <span class="nu">0</span></span><span class="ln2"><span class="kw">for</span> K <span class="kw">&lt;-</span> <span class="nu">120</span>, <span class="nu">140</span></span><span class="ln2">  <span class="kw">if</span> minden jegye páratlan</span><span class="ln2">    DB <span class="kw">&lt;-</span> DB + <span class="nu">1</span></span><span class="ln2"><span class="kw">Ki:</span> DB</span></pre>
+      <div class="tbody"><table><thead><tr><th>K</th><th>feltétel</th><th>DB</th></tr></thead><tbody></tbody></table></div>
+      <div class="tout">A kiírt eredmény<b>0</b></div>
     </div>
   </section>
   <a class="feature" href="#lepesek"><span class="ic">${I.steps}</span><div><b>Fogalmad sincs, hogyan kezdj hozzá? Teljes végigvezetés, kattintásról kattintásra.</b><span>Egy feladat minden apró lépése a PszKodIDE-ben: a segédlet megnyitása, mit hova írsz, a szubrutin meghívása, futtatás és beadás – a program ablakának rajzával.</span></div>${I.arrow}</a>
@@ -1390,9 +1393,12 @@ function route() {
   const known = PAGES[p] || /^f[1-4]$/.test(p);
   document.querySelectorAll('nav.side a[data-p]').forEach(a => a.classList.toggle('on', a.dataset.p === p || (!known && a.dataset.p === 'home')));
   closeNav(); updateProgress(); if (!sub || p === 'vizsgaarchivum') window.scrollTo(0, 0);
+  if (window.FX) FX.after(main);
 }
 function closeNav() { $('nav.side').classList.remove('open'); $('#scrim').classList.remove('open'); }
-buildNav(); window.addEventListener('hashchange', route); route();
+function go() { const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!RM && document.startViewTransition && window.__booted) document.startViewTransition(route); else route(); window.__booted = 1; }
+buildNav(); window.addEventListener('hashchange', go); go();
 $('#menuBtn').onclick = () => { const o = $('nav.side').classList.toggle('open'); $('#scrim').classList.toggle('open', o); };
 $('#scrim').onclick = closeNav;
 })();
