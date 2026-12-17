@@ -445,7 +445,13 @@ function heapCard(t, opts = {}) {
       </div>
       <p class="hint">Gyors felismerés: ha a feladat „kupacot” vagy „kupacrendezést” említ, a tömb sorrendje adja a kezdő fát. Ha „keresőfát” és „beszúrást”, akkor egyesével építesz.</p>
     </div></details>
-    <details open><summary>${I.tree}Papíron, kód nélkül: a sablon</summary><div class="body"><ol class="steps">
+    <details open><summary>${I.tree}1. lépés: az alap fa kirajzolása (olvasási sorrendben)</summary><div class="body">
+      <p style="font-size:15px">Rajzolj egy üres „karácsonyfát”: legfelül <b>1</b> kör, alatta <b>2</b>, alatta <b>4</b>, alatta <b>8</b>. Mindegyik kör két kört kap maga alá. Ezután a tömb számait <b>úgy írod bele, ahogy olvasol</b>: sorról sorra, balról jobbra. Semmit nem hasonlítasz össze, csak sorban beírod.</p>
+      <div class="row"><button data-a="f-next">Következő szám ${I.next}</button><button class="ghost" data-a="f-all">Mind beírva</button><button class="ghost" data-a="f-reset">Újra</button></div>
+      <div class="log" data-r="flog"></div>
+      <div data-r="fsvg"></div>
+    </div></details>
+    <details open><summary>${I.tree}Papíron, kód nélkül: a teljes sablon</summary><div class="body"><ol class="steps">
       <li><b>Rajzold fel a tömböt fának, sorrendben:</b> az 1. elem a gyökér, a következő kettő alatta (2., 3.), aztán négy (4–7.), aztán nyolc (8–15.), mindig balról jobbra. A szabály: az i. elem gyerekei a 2i. és a 2i+1. elem. Ez még <b>nem</b> kupac, csak a kiinduló fa.</li>
       <li><b>Hátulról kezdve javíts:</b> az utolsó elem, aminek van gyereke, a ${N} DIV 2 = <b>${last}.</b> elem (${t.seq[last - 1]}). Innen haladsz visszafelé a ${last}., ${last - 1}., …, 1. elemig.</li>
       <li><b>Süllyesztés:</b> nézd meg az elem két gyereke közül a <b>kisebbet</b>. Ha az elem nagyobb nála, cseréld meg velük, és az elem új helyén ugyanezt ismételd lefelé. Ha kisebb vagy egyenlő, vagy már nincs gyereke, megállsz.</li>
@@ -478,6 +484,18 @@ function heapCard(t, opts = {}) {
     arr.innerHTML = `<tr><th>Index</th>${a.map((_, i) => `<th>${i + 1}</th>`).join('')}</tr><tr><th>Érték</th>${a.map((v, i) => `<td${hi.path && hi.path.includes(i + 1) ? ' style="background:var(--hl-soft)"' : ''}>${v}</td>`).join('')}</tr>`;
   };
   draw();
+  /* alap fa: számok beírása olvasási sorrendben */
+  const fsvg = $('[data-r=fsvg]', card), flog = $('[data-r=flog]', card); let f = 0;
+  const rowName = i => ['1. sor (legfelső)', '2. sor', '3. sor', '4. sor'][Math.floor(Math.log2(i))] || 'következő sor';
+  const fdraw = () => {
+    fsvg.innerHTML = heapSVG(t.seq.map((v, i) => i < f ? v : ''), { cur: f || undefined });
+    flog.innerHTML = !f ? `Üres fa: ${N} kör kell (1 + 2 + 4 + ${N - 7 > 0 ? N - 7 : '…'}). Kattints a „Következő szám” gombra!`
+      : f < N ? `A tömb <b>${f}. száma (${t.seq[f - 1]})</b> → ${rowName(f)}, a következő szabad kör balról.`
+      : `<b>Kész az alap fa.</b> Ez még nem kupac, ezt javítod a lenti sablon szerint.`;
+  };
+  fdraw();
+  card.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+    if (a === 'f-next' && f < N) { f++; fdraw(); } if (a === 'f-all') { f = N; fdraw(); } if (a === 'f-reset') { f = 0; fdraw(); } });
   const inputs = [...card.querySelectorAll('.kids input')];
   const truth = new Map(t.kids.map(([v, l, r]) => [v, { l, r }]));
   const want = i => i.dataset.root ? String(t.root) : (v => v === null ? '' : String(v))(truth.get(+i.dataset.v)[i.dataset.s]);
