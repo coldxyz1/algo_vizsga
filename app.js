@@ -183,40 +183,21 @@ function bstCard(t, opts = {}) {
   card.innerHTML = `
     ${head(t, opts)}
     <div class="task">${t.text}</div>
-    <details open><summary>${I.tree}Szabály és lépésenkénti felépítés</summary><div class="body">
+    <details open><summary>${I.tree}Papíron, 4 lépésben (lejátszással)</summary><div class="body">
       <ol class="steps">
-        <li><b>Beszúrás szabálya:</b> mindig a gyökértől indulunk. Ha az új elem <i>kisebb</i> az aktuális csúcsnál, balra megyünk, különben jobbra. Ott szúrjuk be, ahol először üres helyet (NIL) találunk – <b>új elem mindig levél lesz</b>, a meglévő csúcsok sosem mozdulnak.</li>
-        <li><b>Az első elem (${t.seq[0]}) a gyökér.</b> A sorrend számít: ugyanazok az elemek más sorrendben más fát adnak.</li>
-        <li><b>Ellenőrzés:</b> minden csúcsra igaz, hogy a bal részfájában csak kisebb, a jobb részfájában csak nagyobb elemek vannak. Egy csúcsnak legfeljebb 2 közvetlen leszármazottja van.</li>
-        <li><b>Vizsgán</b> a csúcsok növekvő sorrendben vannak felsorolva; mindegyikhez a közvetlen gyerekeit kell húzni (ha nincs, üresen marad). Levelek: ${t.kids.filter(k => k[1] === null && k[2] === null).map(k => k[0]).join(', ')}.</li>
+        <li><b>Az első szám (${t.seq[0]}) a gyökér.</b> Írd fel a lap tetejére.</li>
+        <li><b>A következő számot mindig a gyökértől indítod.</b> Kisebb, mint a kör? Menj <b>balra</b>. Nagyobb? Menj <b>jobbra</b>. Addig ismételd, amíg üres helyre nem érsz, és oda rajzold be.</li>
+        <li><b>Szigorúan a megadott sorrendben</b> haladj, egyesével. A már berajzolt számok soha nem mozdulnak, az új szám mindig a fa aljára kerül.</li>
+        <li><b>Beírás a vizsgalapra:</b> minden számhoz a közvetlenül alatta lévő bal és jobb szám jön. Ha nincs gyereke, a mező üres marad. Levelek (nincs gyerekük): ${t.kids.filter(k => k[1] === null && k[2] === null).map(k => k[0]).join(', ')}.</li>
       </ol>
+      <p class="hint">Önellenőrzés: minden körnél a bal oldali ágban csak kisebb, a jobb oldaliban csak nagyobb számok lehetnek.</p>
       <div class="row"><button data-a="prev" class="ghost">${I.prev} Vissza</button><button data-a="step">Következő beszúrás ${I.next}</button><button data-a="all" class="ghost">Kész fa</button><button data-a="reset" class="ghost">Újra</button></div>
       <div class="log" data-r="log">Kattints a „Következő beszúrás” gombra!</div>
       <div data-r="svg"></div>
     </div></details>
     <div class="section-title" style="margin-top:22px"><h3>Töltsd ki: közvetlen leszármazottak</h3></div>
     <div class="kids">${kidsHtml}</div>
-    <div class="row"><button data-a="check">Ellenőrzés</button><button class="ghost" data-a="show">Megoldás kitöltése</button><button class="ghost" data-a="clear">Törlés</button><span class="fb" data-r="fb"></span></div>
-    <details><summary>${I.code}A jegyzet BOVIT algoritmusa (11. előadás)</summary><div class="body">${codeBlock(`/* Bináris keresőfa bővítése */
-BOVIT(GYOKER,X)
-if GYOKER=NIL
-  /* Üres fa */
-  GYOKER <- X
-else
-  /* Helykeresés */
-  AKT <- GYOKER
-  SZULO <- NIL
-  while AKT<>NIL
-    SZULO <- AKT
-    if (*X).PONTJELL<(*AKT).PONTJELL
-      AKT <- (*AKT).BALAG
-    else
-      AKT <- (*AKT).JOBBAG
-  /* Beillesztés */
-  if (*X).PONTJELL<(*SZULO).PONTJELL
-    (*SZULO).BALAG <- X
-  else
-    (*SZULO).JOBBAG <- X`)}</div></details>`;
+    <div class="row"><button data-a="check">Ellenőrzés</button><button class="ghost" data-a="show">Megoldás kitöltése</button><button class="ghost" data-a="clear">Törlés</button><span class="fb" data-r="fb"></span></div>`;
   const svg = $('[data-r=svg]', card), log = $('[data-r=log]', card), fb = $('[data-r=fb]', card), done = okHook(card, opts);
   const draw = () => {
     svg.innerHTML = treeSVG(t.tree, k, k ? t.tree.log[k - 1] : null);
@@ -272,44 +253,19 @@ function knightCard(t, opts = {}) {
       ${dirsDiagram()}
       <p style="font-size:14px">A huszár mindig az <b>1.</b> iránnyal próbálkozik (2 fel, 1 jobbra), majd óramutató szerint halad 8-ig. A <b>legelső</b> szabályos irányt választja (táblán belül van, és még nem járt ott).</p>
     </div></div>
+    <details open><summary>${I.bulb}Papíron, kód nélkül: a sablon</summary><div class="body"><ol class="steps">
+      <li><b>Rajzold le</b> az üres ${N}×${N}-es táblát, és a kezdőmezőbe (${t.start[0] === N ? (t.start[1] === 1 ? 'bal alsó' : 'jobb alsó') : (t.start[1] === 1 ? 'bal felső' : 'jobb felső')} sarok) írj <b>1</b>-et.</li>
+      <li><b>Rajzold mellé a 8 irányt</b> a fenti ábra szerint: az 1. irány 2 fel, 1 jobbra, utána az óramutató járásával körbe 8-ig.</li>
+      <li><b>Minden lépésnél 1-től kezdve</b> nézd végig az irányokat. Az <b>első</b>, amelyik a táblán belül marad <b>és</b> üres mezőre visz, nyer: oda írd a következő számot. A következő mezőnél megint az 1. iránnyal kezdesz.</li>
+      <li><b>Ha egyik irány sem jó</b> (mind lelóg vagy foglalt mezőre visz), kész vagy. Ez az első visszalépés előtti állapot, ezt kell beadni. A maradék mezők üresen maradnak.</li>
+      <li><b>Itt ${t.maxStep} szám kerül a táblára.</b> Ha nálad más jött ki, a lejátszással lépésenként összevetheted, hol tértél el.</li>
+    </ol><p class="hint">Tipp: a már beírt mezőket húzd át halványan, így gyorsabban látod, melyik irány foglalt.</p></div></details>
     <details open><summary>${I.play}Lépésről lépésre lejátszás</summary><div class="body">
       <div class="row"><button class="ghost icon" data-a="first" aria-label="Elejére">${I.first}</button><button class="ghost icon" data-a="prev" aria-label="Vissza">${I.prev}</button><button data-a="next">Következő ${I.next}</button><button class="ghost" data-a="play">${I.play} Lejátszás</button><button class="ghost" data-a="toBack">${I.skip} Első visszalépésig</button></div>
       <div class="board" data-r="pb" style="grid-template-columns:repeat(${N},auto)"></div>
       <div class="status" data-r="st"></div>
     </div></details>
-    <details><summary>${I.bulb}Hogyan gondolkodj (magyarázat)</summary><div class="body"><ol class="steps">
-      <li><b>Sorok számozása:</b> a jegyzetben <code>TABLA[S,O]</code>, ahol S=1 a <i>legfelső</i> sor. A bal alsó mező így (${N},1), a jobb felső (1,${N}); ebben a feladatban a kezdőmező (${t.start[0]},${t.start[1]}). Az 1. irány <code>LEPS[1]=-2, LEPO[1]=1</code>: két sorral fel, egy oszloppal jobbra.</li>
-      <li><b>Kezdés:</b> a kezdőmezőre 1 kerül, a <code>PROBAL(2, AKT)</code> hívással indul a keresés (a 2. lépést keressük).</li>
-      <li><b>Minden lépésnél</b> az irányokat 1-től 8-ig próbáljuk; az első, ami a táblán belül van és üres mezőre visz, nyer. Oda írjuk a lépés sorszámát, és rekurzívan keressük a következőt.</li>
-      <li><b>Visszalépés:</b> ha egy mezőből egyik irány sem jó (mind kivezet a tábláról vagy foglalt mezőre visz), a hívás sikertelenül tér vissza, és a hívó <b>törli</b> az utolsó beírt számot (TABLA ← 0). Az <i>első visszalépés előtti állapot</i> az, amikor a huszár először elakad – ezt kell a táblába írni.</li>
-      <li><b>Eredmény:</b> ${N}×${N}-es táblán a huszár ${t.maxStep} mezőt jár be (${t.maxStep - 1} lépés) az első elakadásig. Az utolsó mezőn (${t.maxStep}) nézd meg: minden irány foglalt vagy a táblán kívül esik.</li>
-      <li><b>Trükk vizsgán:</b> rajzold le a 8 irányt a sorrenddel, és mindig az 1-estől számolj körbe. Sokat segít, ha a foglalt mezőket áthúzod.</li>
-    </ol></div></details>
-    <details><summary>${I.code}A jegyzet PROBAL eljárása (9. előadás)</summary><div class="body">${codeBlock(`Konstans
-  LEPS=(-2,-1, 1, 2, 2, 1,-1,-2)   /* Relatív sor elmozdulások */
-  LEPO=( 1, 2, 2, 1,-1,-2,-2,-1)   /* Relatív oszlop elmozdulások */
-Típus
-  MEZO Rekord
-    S, O Egész
-
-/* A huszár következő lépése */
-PROBAL(LEPES,AKT)
-IRANY <- 1
-repeat
-  KOV.S <- AKT.S+LEPS[IRANY]
-  KOV.O <- AKT.O+LEPO[IRANY]
-  if (KOV.S>=1) AND (KOV.S<=N) AND
-     (KOV.O>=1) AND (KOV.O<=N) AND
-     (TABLA[KOV.S,KOV.O]=0)
-    TABLA[KOV.S,KOV.O] <- LEPES
-    if LEPES<N*N
-      PROBAL(LEPES+1,KOV)
-      if NOT VANMEGO
-        TABLA[KOV.S,KOV.O] <- 0
-    else
-      VANMEGO <- igaz
-  IRANY <- IRANY+1
-until VANMEGO OR (IRANY>8)`)}</div></details>`;
+    `;
   /* kitöltő tábla */
   const inb = $('[data-r=inb]', card), pb = $('[data-r=pb]', card), st = $('[data-r=st]', card), fb = $('[data-r=fb]', card), done = okHook(card, opts);
   for (let s = 1; s <= N; s++) for (let o = 1; o <= N; o++) {
@@ -367,9 +323,27 @@ until VANMEGO OR (IRANY>8)`)}</div></details>`;
 }
 
 /* ---------- N királynő ---------- */
+/* papír-módszer: soronként, balról (első) vagy jobbról (utolsó); megáll az első teljes megoldásnál */
+function queensPaper(N, fromRight) {
+  const hol = new Array(N + 1).fill(0), ev = [];
+  const free = (s, o) => { for (let r = 1; r < s; r++) { const c = hol[r]; if (c === o || Math.abs(c - o) === s - r) return false; } return true; };
+  const cols = Array.from({ length: N }, (_, i) => fromRight ? N - i : i + 1);
+  function go(s) {
+    for (const o of cols) {
+      if (!free(s, o)) { ev.push({ t: 'try', s, o }); continue; }
+      hol[s] = o; ev.push({ t: 'put', s, o });
+      if (s === N) { ev.push({ t: 'sol', k: 1 }); return true; }
+      if (go(s + 1)) return true;
+      hol[s] = 0; ev.push({ t: 'del', s, o });
+    }
+    return false;
+  }
+  go(1); return ev;
+}
+
 function queensCard(t, opts = {}) {
   const card = h('div', { class: 'card' });
-  const N = t.N, ev = t.ev, done = okHook(card, opts);
+  const N = t.N, ev = queensPaper(N, t.which === 'last'), done = okHook(card, opts);
   const solIdx = []; ev.forEach((e, i) => { if (e.t === 'sol') solIdx.push(i); });
   card.innerHTML = `
     ${head(t, opts)}
@@ -380,45 +354,23 @@ function queensCard(t, opts = {}) {
       <div class="row"><button data-a="check">Ellenőrzés</button><button class="ghost" data-a="show">Megoldás mutatása</button><button class="ghost" data-a="clear">Törlés</button></div>
       <div class="fb" data-r="fb"></div>
     </div><div>
-      <div class="mini-h">Az összes megoldás ebben a sorrendben jön ki</div>
-      <div class="sols">${t.sols.map((s, i) => `<span class="pill ${(t.which === 'last' ? i === t.sols.length - 1 : i === 0) ? 'hot' : ''}">${i + 1}. HOL = [${s.join(', ')}]</span>`).join('')}</div>
-      <p class="hint">A HOL[S] azt mondja meg, hogy az S. sorban (felülről) hányadik oszlopban áll a királynő. ${N}×${N}-es táblán összesen ${t.sols.length} megoldás van; ${t.which === 'last' ? 'az utolsó' : 'az első'} a kiemelt.</p>
+      <div class="mini-h">A megoldás, amit be kell jelölni</div>
+      <p style="font-size:15px">${t.sol.map((o, i) => `${i + 1}. sor: <b>${o}.</b> oszlop`).join('<br>')}</p>
+      <p class="hint">Előbb próbáld meg magad a lenti sablonnal, és csak utána nézd meg.</p>
     </div></div>
-    <details open><summary>${I.play}Lépésről lépésre lejátszás</summary><div class="body">
-      <div class="row"><button class="ghost icon" data-a="first">${I.first}</button><button class="ghost icon" data-a="prev">${I.prev}</button><button data-a="next">Következő ${I.next}</button><button class="ghost" data-a="nsol">${I.skip} Következő megoldásig</button><button class="ghost" data-a="last">Utolsó megoldás</button></div>
+    <details open><summary>${I.bulb}Papíron, kód nélkül: a sablon</summary><div class="body"><ol class="steps">
+      <li><b>Felülről lefelé, soronként</b> haladsz. Minden sorba pontosan egy királynő kerül.</li>
+      <li><b>${t.which === 'last' ? 'Utolsó megoldás: minden sorban a LEGJOBBRA eső' : 'Első megoldás: minden sorban a LEGBALRA eső'} szabad mezőt</b> választod. Szabad az a mező, amelynek az oszlopában és a két átlójában még nincs királynő.</li>
+      <li><b>Ha egy sorban nincs szabad mező:</b> lépj vissza az előző sorba, és tedd át annak a királynőjét a következő szabad mezőre ${t.which === 'last' ? 'balra' : 'jobbra'}. Ha ott sincs több, lépj még egy sort vissza.</li>
+      <li><b>Ha mind a(z) ${N} sorban áll királynő, kész vagy.</b> Itt az eredmény: ${t.sol.map((o, i) => `${i + 1}. sor → ${o}. oszlop`).join(', ')}.</li>
+      <li><b>Miért működik?</b> A tanult algoritmus balról jobbra próbál, és az összes megoldást végigjárja. A tábla tükrös, ezért az utolsó megoldás pontosan az, amit jobbról balra keresve elsőként találsz.</li>
+    </ol></div></details>
+    <details open><summary>${I.play}A sablon lejátszása lépésenként</summary><div class="body">
+      <div class="row"><button class="ghost icon" data-a="first">${I.first}</button><button class="ghost icon" data-a="prev">${I.prev}</button><button data-a="next">Következő ${I.next}</button><button class="ghost" data-a="last">${I.skip} Ugrás a megoldáshoz</button></div>
       <div class="board" data-r="pb" style="grid-template-columns:repeat(${N},auto)"></div>
       <div class="status" data-r="st"></div>
     </div></details>
-    <details><summary>${I.bulb}Hogyan gondolkodj (magyarázat)</summary><div class="body"><ol class="steps">
-      <li><b>Soronként haladunk:</b> a PROBAL(S) eljárás az S. sorba tesz egy királynőt. Minden sorba pontosan egy kerül, ezért elég megmondani, melyik <b>oszlopba</b>: ezt tárolja HOL[S].</li>
-      <li><b>Oszlopok balról jobbra:</b> <code>for O <- 1,N</code> – az S. sorban az 1. oszloptól kezdve próbálkozunk. Egy mező akkor jó, ha az oszlopa és a két átlója is szabad (OSZL, FATL, MATL tömbök).</li>
-      <li><b>Ha jó a mező:</b> lerakjuk a királynőt (feljegyzés), és ha még nincs kész (S < N), jön a következő sor: PROBAL(S+1). Ha S = N, megvan egy teljes megoldás → kiírjuk (MEGOKIIR).</li>
-      <li><b>Visszalépés:</b> a rekurzív hívás után a királynőt mindig <b>levesszük</b> (a feljegyzés törlése), és a ciklus a következő oszloppal folytatódik. Ezért az algoritmus <b>az összes</b> megoldást megtalálja, nem áll meg az elsőnél.</li>
-      <li><b>Sorrend:</b> a megoldások „ábécérendben” jönnek a HOL tömb szerint (először az 1. sor királynője van a legbaloldalibb oszlopban). Az <b>utolsó</b> megoldásnál az 1. sor királynője a lehető legjobbra van.</li>
-      <li><b>Trükk:</b> a tábla tükörszimmetriája miatt az utolsó megoldás az első megoldás tükörképe: első = [${t.sols[0].join(', ')}], utolsó = [${t.sols[t.sols.length - 1].join(', ')}] (minden szám helyett N+1 − szám).</li>
-    </ol></div></details>
-    <details><summary>${I.code}A jegyzet PROBAL eljárása (9. előadás)</summary><div class="body">${codeBlock(`/* Egy királynő elhelyezése az S. sorba */
-PROBAL(S)
-/* Az összes választáson */
-for O <- 1,N
-  /* S. sorba az O. oszlopba téve az S. királynőt */
-  /* Megfelelő? */
-  if NOT OSZL[O] AND NOT FATL[S-O+N] AND NOT MATL[S+O-1]
-    /* Jegyezzük fel */
-    HOL[S] <- O
-    OSZL[O] <- igaz
-    FATL[S-O+N] <- igaz
-    MATL[S+O-1] <- igaz
-    /* A megoldás nem teljes? */
-    if S<N
-      /* Rekurzív hívás */
-      PROBAL(S+1)
-    else
-      MEGOKIIR
-    /* A feljegyzés törlése */
-    OSZL[O] <- hamis
-    FATL[S-O+N] <- hamis
-    MATL[S+O-1] <- hamis`)}</div></details>`;
+    `;
   const inb = $('[data-r=inb]', card), pb = $('[data-r=pb]', card), st = $('[data-r=st]', card), fb = $('[data-r=fb]', card);
   const QSVG = '<svg viewBox="0 0 24 24" class="q"><path d="M4 18h16l1.5-10-5 4L12 5l-4.5 7-5-4z" fill="currentColor"/><rect x="4" y="19.5" width="16" height="2.2" rx="1" fill="currentColor"/></svg>';
   const cells = [];
@@ -437,11 +389,11 @@ for O <- 1,N
       pb.appendChild(h('div', { class: cls.join(' ') }, hol[s] === o ? QSVG : ''));
     }
     const holTxt = `HOL = [${hol.slice(1).filter(x => x).join(', ')}]`;
-    if (pos < 0) st.innerHTML = 'Üres tábla. PROBAL(1): az 1. sorban kezdjük.';
-    else if (last.t === 'put') st.innerHTML = `${last.s}. sor, ${last.o}. oszlop szabad → királynő lerakva. ${holTxt}`;
+    if (pos < 0) st.innerHTML = `Üres tábla. Az 1. sorban kezdünk, ${t.which === 'last' ? 'jobbról' : 'balról'}.`;
+    else if (last.t === 'put') st.innerHTML = `${last.s}. sor, ${last.o}. oszlop szabad → ide tesszük a királynőt. ${holTxt}`;
     else if (last.t === 'try') st.innerHTML = `${last.s}. sor, ${last.o}. oszlop: ütésben van (oszlop vagy átló foglalt) → következő oszlop. ${holTxt}`;
-    else if (last.t === 'del') st.innerHTML = `<b style="color:var(--bad)">Visszalépés:</b> a ${last.s}. sor királynőjét levesszük a(z) ${last.o}. oszlopból. ${holTxt}`;
-    else st.innerHTML = `<b style="color:var(--ok)">${last.k}. MEGOLDÁS:</b> ${holTxt}` + (last.k === t.sols.length ? ' – ez az <b>utolsó</b> megoldás.' : last.k === 1 ? ' – ez az <b>első</b> megoldás.' : '');
+    else if (last.t === 'del') st.innerHTML = `<b style="color:var(--bad)">Visszalépés:</b> a ${last.s + 1}. sorban nincs szabad mező, ezért a ${last.s}. sor királynőjét levesszük a(z) ${last.o}. oszlopból, és ${t.which === 'last' ? 'balrább' : 'jobbrább'} keresünk neki helyet. ${holTxt}`;
+    else st.innerHTML = `<b style="color:var(--ok)">KÉSZ:</b> ${holTxt}. Ez az ${t.which === 'last' ? 'utolsó' : 'első'} megoldás, ezt jelöld be.`;
   };
   draw();
   card.addEventListener('click', e => {
@@ -711,7 +663,7 @@ const GROUP_INFO = {
   1: ['1. feladat – megszámlálás egy intervallumban', 'Nincs szükség a segédletre: for ciklus az intervallumon, a számjegyeket MOD 10 / DIV 10 adja, a feltételeket logikai műveletekkel kötjük össze.', [['t1', '1. típus']]],
   2: ['2. feladat – NUM_VEKT_GEN + feldolgozás', 'Egy NUM_VEKT_GEN hívás, aztán a klasszikus tételek (összegzés, megszámlálás, átlag, max/min) feltétellel.', [['t2', '2. típus']]],
   3: ['3. feladat – összetett feldolgozás', 'Két vektor párhuzamos feldolgozása, mátrix sorainak rendezése, rendezés két kulccsal – mindig a segédlet generátoraival.', [['t3', '3. típus']]],
-  4: ['4. feladat – keresőfa, huszár útja, királynők', 'Papíron végrehajtandó feladatok: pontosan követni kell a tanult algoritmust.', [['bst', 'Bináris keresőfa'], ['knight', 'Huszár útja'], ['queens', 'N királynő']]],
+  4: ['4. feladat – keresőfa, huszár útja, királynők', 'Ezekhez nem kell kódot írni, és semmit sem kell a PszKodIDE-be bemásolni: papíron, egy sablon szerint oldod meg őket. Minden feladatnál megtalálod a sablont és egy lépésenkénti lejátszást.', [['bst', 'Bináris keresőfa'], ['knight', 'Huszár útja'], ['queens', 'N királynő']]],
 };
 function groupPage(g) {
   const [title, lead, kinds] = GROUP_INFO[g];
