@@ -456,6 +456,33 @@ function buildBST(p) {
   };
 }
 
+/* Kupacrendezés kezdőkupaca (11. előadás: KUPACREND első ciklusa + SULLYESZT), MINIMUM-kupac */
+function heapBuild(seq) {
+  const A = [null, ...seq], N = seq.length, steps = [];
+  for (let L = Math.floor(N / 2); L >= 1; L--) {
+    const before = A.slice(1), moves = [];
+    const X = A[L]; let I = L, J = 2 * I, vege = false;
+    while (J <= N && !vege) {
+      if (J < N && A[J + 1] < A[J]) J = J + 1;
+      if (X <= A[J]) vege = true;
+      else { moves.push({ from: J, to: I, v: A[J], kids: [A[2 * I], 2 * I + 1 <= N ? A[2 * I + 1] : null] }); A[I] = A[J]; I = J; J = 2 * I; }
+    }
+    A[I] = X;
+    steps.push({ L, x: X, end: I, moves, before, after: A.slice(1) });
+  }
+  return { start: seq.slice(), steps, heap: A.slice(1) };
+}
+function buildHeap(p) {
+  const r = heapBuild(p.seq), H = r.heap, N = H.length;
+  const kids = [...H].sort((a, b) => a - b).map(v => { const i = H.indexOf(v) + 1; return [v, 2 * i <= N ? H[2 * i - 1] : null, 2 * i + 1 <= N ? H[2 * i] : null]; });
+  return {
+    type: 't4', kind: 'heap', title: '4. feladat – kezdőkupac (kupacrendezés)',
+    text: `Adja meg bináris faként azt a kezdőkupacot, amelyet a tananyagban szereplő kupacrendező eljárás az alábbi elemekből épít!<br><br>A kiinduló tömb: ⟨${p.seq.join(', ')}⟩.<br><br><span class="tag">SEGÍTSÉG</span> Húzza a gyökér értékét a „Gyökér” mezőbe! Ezután rendelje hozzá az egyes csúcsokhoz azok közvetlen leszármazottait! Ha egy csúcsnak nincs gyermeke, hagyja üresen a hozzá tartozó mezőt!`,
+    seq: p.seq, run: r, heap: H, root: H[0], kids,
+    answer: 'gyökér ' + H[0] + ' ' + kids.map(([v, l, q]) => `${v}:${[l, q].filter(x => x !== null).join('|')}`).join(' '),
+  };
+}
+
 const LEPS = [-2, -1, 1, 2, 2, 1, -1, -2];
 const LEPO = [1, 2, 2, 1, -1, -2, -2, -1];
 /* A jegyzet PROBAL eljárásának szimulációja; minden lépést naplóz. */
@@ -648,6 +675,7 @@ const EXAM = [
   { id: 'e4c', group: 4, build: () => buildKnight({ n: 5, corner: 'bl' }) },
   { id: 'e4d', group: 4, build: () => buildKnight({ n: 5, corner: 'tr' }) },
   { id: 'e4e', group: 4, reported: true, build: () => buildQueens({ n: 5, which: 'last' }) },
+  { id: 'e4f', group: 4, build: () => buildHeap({ seq: [7, 21, 9, 32, 6, 19, 1, 5, 33, 8, 12, 24, 3, 17, 28] }) },
 ];
 
 /* =====================================================================
@@ -681,6 +709,10 @@ const GEN = {
     const set = new Set(); while (set.size < 15) set.add(rint(rng, 1, 40));
     return buildBST({ seq: [...set] });
   },
+  heap(rng) {
+    const set = new Set(), n = pick(rng, [10, 12, 15]); while (set.size < n) set.add(rint(rng, 1, 40));
+    return buildHeap({ seq: [...set] });
+  },
   queens(rng) { return buildQueens({ n: pick(rng, [4, 5, 5, 6]), which: rng() < 0.7 ? 'last' : 'first' }); },
   knight(rng) { return buildKnight({ n: pick(rng, [4, 5, 5, 5, 6]), corner: rng() < 0.6 ? 'bl' : pick(rng, ['tl', 'br', 'tr']) }); },
 };
@@ -694,6 +726,6 @@ function checkAnswer(task, given) {
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
 root.ALGO = { Rng, KARAKTEREK, KISBETUK, NAGYBETUK, SZAMJEGYEK, EGYEB, NUM_VEKT_GEN, NUM_MTX_GEN, STR_VEKT_GEN, STR_MTX_GEN,
-  buildDigits, buildStatements, buildVector, buildCircles, buildMatrix, buildNeptun, buildBST, buildKnight, buildPalindrome, buildLetterCount, buildQueens, queensAll, bstBuild, knightTrace,
+  buildDigits, buildStatements, buildVector, buildCircles, buildMatrix, buildNeptun, buildBST, buildKnight, buildPalindrome, buildLetterCount, buildQueens, buildHeap, heapBuild, queensAll, bstBuild, knightTrace,
   EXAM, GEN, mulberry, checkAnswer, esc, fmt1, LEPS, LEPO, DIGIT_CONDS, STATEMENTS, LOGIC };
 })(typeof window !== 'undefined' ? window : globalThis);

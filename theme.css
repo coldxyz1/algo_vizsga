@@ -170,3 +170,4 @@ main{view-transition-name:page}
 code,pre,kbd,.trace,.mono,textarea,input{font-feature-settings:"liga" 0,"calt" 0}
 /* a kurzor élő marad oldalváltáskor is */
 .cur-dot,.cur-ring{view-transition-name:none}
+svg.tree text.idx{font:600 10px var(--font);fill:var(--muted)}

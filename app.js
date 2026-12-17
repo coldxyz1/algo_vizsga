@@ -415,7 +415,91 @@ function queensCard(t, opts = {}) {
   return card;
 }
 
-function anyCard(t, opts) { return t.kind === 'bst' ? bstCard(t, opts) : t.kind === 'knight' ? knightCard(t, opts) : t.kind === 'queens' ? queensCard(t, opts) : taskCard(t, opts); }
+/* ---------- kezdőkupac (kupacrendezés) ---------- */
+function heapSVG(arr, hi = {}) {
+  const N = arr.length; if (!N) return '';
+  const D = Math.floor(Math.log2(N)), W = Math.max(600, Math.pow(2, D) * 48);
+  const P = i => { const d = Math.floor(Math.log2(i)), k = i - Math.pow(2, d); return { x: (k + 0.5) * W / Math.pow(2, d), y: 28 + d * 64 }; };
+  let lines = '', nodes = '';
+  for (let i = 2; i <= N; i++) { const a = P(Math.floor(i / 2)), b = P(i); lines += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`; }
+  for (let i = 1; i <= N; i++) { const q = P(i), cls = hi.cur === i ? 'new' : (hi.path || []).includes(i) ? 'path' : '';
+    nodes += `<circle class="${cls}" cx="${q.x}" cy="${q.y}" r="17"/><text class="${cls}" x="${q.x}" y="${q.y}">${arr[i - 1]}</text><text class="idx" x="${q.x}" y="${q.y + 27}">${i}.</text>`; }
+  return `<svg class="tree" viewBox="0 0 ${W} ${62 + D * 64}">${lines}${nodes}</svg>`;
+}
+function heapCard(t, opts = {}) {
+  const card = h('div', { class: 'card' }), done = okHook(card, opts);
+  const N = t.seq.length, steps = t.run.steps, last = Math.floor(N / 2);
+  const kidsHtml = t.kids.map(([v]) => `<label><b>${v}:</b> bal <input type="text" data-v="${v}" data-s="l"> jobb <input type="text" data-v="${v}" data-s="r"></label>`).join('');
+  const bst = A.bstBuild(t.seq);
+  card.innerHTML = `
+    ${head(t, opts)}
+    <div class="task">${t.text}</div>
+    <details open><summary>${I.bulb}Beszúrandó elemek vagy kiinduló tömb? Ez a különbség</summary><div class="body">
+      <div class="grid2">
+        <div><div class="mini-h">„Beszúrandó elemek” → bináris keresőfa</div>
+          <p style="font-size:14.5px">Üres fából indulsz, és a számokat <b>egyesével</b> szúrod be: kisebb balra, nagyobb jobbra. A már berajzolt számok <b>soha nem mozdulnak</b>. Ilyen a 4/a és a 4/b feladat.</p>
+          <div class="mini-h">Ugyanezek a számok keresőfaként:</div>${treeSVG(bst, t.seq.length)}</div>
+        <div><div class="mini-h">„Kiinduló tömb” → kupac</div>
+          <p style="font-size:14.5px">Minden szám <b>már bent van</b> a tömbben. Először a tömböt sorban, szintenként balról jobbra felrajzolod fává, aztán <b>cserékkel</b> rendbe teszed: minden szülő legyen kisebb a gyerekeinél. Itt a számok <b>mozognak</b>.</p>
+          <div class="mini-h">Ugyanezek a számok kezdőkupacként:</div>${heapSVG(t.heap)}</div>
+      </div>
+      <p class="hint">Gyors felismerés: ha a feladat „kupacot” vagy „kupacrendezést” említ, a tömb sorrendje adja a kezdő fát. Ha „keresőfát” és „beszúrást”, akkor egyesével építesz.</p>
+    </div></details>
+    <details open><summary>${I.tree}Papíron, kód nélkül: a sablon</summary><div class="body"><ol class="steps">
+      <li><b>Rajzold fel a tömböt fának, sorrendben:</b> az 1. elem a gyökér, a következő kettő alatta (2., 3.), aztán négy (4–7.), aztán nyolc (8–15.), mindig balról jobbra. A szabály: az i. elem gyerekei a 2i. és a 2i+1. elem. Ez még <b>nem</b> kupac, csak a kiinduló fa.</li>
+      <li><b>Hátulról kezdve javíts:</b> az utolsó elem, aminek van gyereke, a ${N} DIV 2 = <b>${last}.</b> elem (${t.seq[last - 1]}). Innen haladsz visszafelé a ${last}., ${last - 1}., …, 1. elemig.</li>
+      <li><b>Süllyesztés:</b> nézd meg az elem két gyereke közül a <b>kisebbet</b>. Ha az elem nagyobb nála, cseréld meg velük, és az elem új helyén ugyanezt ismételd lefelé. Ha kisebb vagy egyenlő, vagy már nincs gyereke, megállsz.</li>
+      <li><b>Kész, ha az 1. elemet is lesüllyesztetted.</b> A gyökérben a legkisebb szám áll (itt: ${t.root}), és minden szülő kisebb a gyerekeinél.</li>
+      <li><b>Beírás:</b> a gyökér mezőbe a ${t.root} kerül, a csúcsoknál pedig a közvetlenül alattuk lévő bal és jobb szám. A legalsó sor számainak nincs gyereke, ott minden üresen marad.</li>
+    </ol></div></details>
+    <details open><summary>${I.play}A sablon lejátszása lépésenként</summary><div class="body">
+      <div class="row"><button class="ghost icon" data-a="first">${I.first}</button><button class="ghost icon" data-a="prev">${I.prev}</button><button data-a="next">Következő ${I.next}</button><button class="ghost" data-a="last">${I.skip} Kész kupac</button></div>
+      <div class="log" data-r="log"></div>
+      <div data-r="svg"></div>
+      <div class="tablewrap"><table class="ds" data-r="arr"></table></div>
+    </div></details>
+    <div class="section-title" style="margin-top:22px"><h3>Töltsd ki: gyökér és közvetlen leszármazottak</h3></div>
+    <div class="kids"><label><b>Gyökér:</b><input type="text" data-root="1"></label>${kidsHtml}</div>
+    <div class="row"><button data-a="check">Ellenőrzés</button><button class="ghost" data-a="show">Megoldás kitöltése</button><button class="ghost" data-a="clear">Törlés</button><span class="fb" data-r="fb"></span></div>`;
+  const svg = $('[data-r=svg]', card), log = $('[data-r=log]', card), arr = $('[data-r=arr]', card), fb = $('[data-r=fb]', card);
+  let k = 0;
+  const draw = () => {
+    let a, hi = {}, msg;
+    if (k === 0) { a = t.seq; msg = `<b>Kiinduló fa:</b> a tömb sorrendben felrajzolva. Még nem kupac. A javítást a ${last}. elemnél (${t.seq[last - 1]}) kezdjük, és visszafelé haladunk az 1.-ig.`; }
+    else {
+      const st = steps[k - 1]; a = st.after;
+      let p = st.L; const path = [st.L]; st.moves.forEach(m => path.push(m.from)); hi = { cur: st.end, path };
+      msg = `<b>${k}/${steps.length}. lépés – a ${st.L}. elem (${st.x}) süllyesztése:</b> ` + (st.moves.length
+        ? st.moves.map(m => `a kisebbik gyerek ${m.v}, és ${st.x} &gt; ${m.v} → csere`).join('; ') + `; ` + (2 * st.end <= N ? `${st.x} már nem nagyobb a gyerekeinél → megáll.` : `${st.x} levélbe ért → megáll.`)
+        : `${st.x} nem nagyobb a kisebbik gyerekénél → marad a helyén.`);
+      if (k === steps.length) msg += `<br><b style="color:var(--ok)">Kész a kezdőkupac.</b> Gyökér: ${t.root}.`;
+    }
+    log.innerHTML = msg; svg.innerHTML = heapSVG(a, hi);
+    arr.innerHTML = `<tr><th>Index</th>${a.map((_, i) => `<th>${i + 1}</th>`).join('')}</tr><tr><th>Érték</th>${a.map((v, i) => `<td${hi.path && hi.path.includes(i + 1) ? ' style="background:var(--hl-soft)"' : ''}>${v}</td>`).join('')}</tr>`;
+  };
+  draw();
+  const inputs = [...card.querySelectorAll('.kids input')];
+  const truth = new Map(t.kids.map(([v, l, r]) => [v, { l, r }]));
+  const want = i => i.dataset.root ? String(t.root) : (v => v === null ? '' : String(v))(truth.get(+i.dataset.v)[i.dataset.s]);
+  card.addEventListener('click', e => {
+    const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+    if (a === 'next' && k < steps.length) { k++; draw(); }
+    if (a === 'prev' && k > 0) { k--; draw(); }
+    if (a === 'first') { k = 0; draw(); }
+    if (a === 'last') { k = steps.length; draw(); }
+    if (a === 'show') inputs.forEach(i => { i.value = want(i); i.className = ''; });
+    if (a === 'clear') { inputs.forEach(i => { i.value = ''; i.className = ''; }); fb.textContent = ''; fb.className = 'fb'; }
+    if (a === 'check') {
+      let bad = 0; inputs.forEach(i => { const ok = i.value.trim() === want(i); i.className = ok ? 'ok' : 'bad'; if (!ok) bad++; });
+      fb.className = 'fb ' + (bad ? 'bad' : 'ok'); fb.innerHTML = bad ? `${I.cross} ${bad} mező hibás` : I.check + ' Minden helyes!';
+      done(!bad);
+    }
+  });
+  card.check = () => inputs.every(i => i.value.trim() === want(i));
+  return card;
+}
+
+function anyCard(t, opts) { return t.kind === 'heap' ? heapCard(t, opts) : t.kind === 'bst' ? bstCard(t, opts) : t.kind === 'knight' ? knightCard(t, opts) : t.kind === 'queens' ? queensCard(t, opts) : taskCard(t, opts); }
 
 /* ---------- gyakorló panel ---------- */
 function practicePanel(kinds, title) {
@@ -663,7 +747,7 @@ const GROUP_INFO = {
   1: ['1. feladat – megszámlálás egy intervallumban', 'Nincs szükség a segédletre: for ciklus az intervallumon, a számjegyeket MOD 10 / DIV 10 adja, a feltételeket logikai műveletekkel kötjük össze.', [['t1', '1. típus']]],
   2: ['2. feladat – NUM_VEKT_GEN + feldolgozás', 'Egy NUM_VEKT_GEN hívás, aztán a klasszikus tételek (összegzés, megszámlálás, átlag, max/min) feltétellel.', [['t2', '2. típus']]],
   3: ['3. feladat – összetett feldolgozás', 'Két vektor párhuzamos feldolgozása, mátrix sorainak rendezése, rendezés két kulccsal – mindig a segédlet generátoraival.', [['t3', '3. típus']]],
-  4: ['4. feladat – keresőfa, huszár útja, királynők', 'Ezekhez nem kell kódot írni, és semmit sem kell a PszKodIDE-be bemásolni: papíron, egy sablon szerint oldod meg őket. Minden feladatnál megtalálod a sablont és egy lépésenkénti lejátszást.', [['bst', 'Bináris keresőfa'], ['knight', 'Huszár útja'], ['queens', 'N királynő']]],
+  4: ['4. feladat – keresőfa, kupac, huszár útja, királynők', 'Ezekhez nem kell kódot írni, és semmit sem kell a PszKodIDE-be bemásolni: papíron, egy sablon szerint oldod meg őket. Minden feladatnál megtalálod a sablont és egy lépésenkénti lejátszást.', [['bst', 'Bináris keresőfa'], ['heap', 'Kezdőkupac'], ['knight', 'Huszár útja'], ['queens', 'N királynő']]],
 };
 function groupPage(g) {
   const [title, lead, kinds] = GROUP_INFO[g];
@@ -684,7 +768,7 @@ function probaInit() {
   const start = seed => {
     $('#pvSeed').value = seed;
     const rng = A.mulberry(seed);
-    const tasks = [A.GEN.t1(rng), A.GEN.t2(rng), A.GEN.t3(rng), (r => r < 0.4 ? A.GEN.bst(rng) : r < 0.7 ? A.GEN.knight(rng) : A.GEN.queens(rng))(rng())];
+    const tasks = [A.GEN.t1(rng), A.GEN.t2(rng), A.GEN.t3(rng), (r => r < 0.3 ? A.GEN.bst(rng) : r < 0.5 ? A.GEN.heap(rng) : r < 0.75 ? A.GEN.knight(rng) : A.GEN.queens(rng))(rng())];
     const body = $('#pvBody'); body.innerHTML = '';
     const cards = tasks.map((t, i) => { const c = anyCard(t, { label: `${i + 1}. feladat` }); c.querySelectorAll('details').forEach(d => { d.open = false; }); body.appendChild(c); return c; });
     body.cards = cards; $('#pvScore').textContent = '';
@@ -1296,7 +1380,7 @@ function lepesekInit(sub, page = 'lepesek') {
 /* ---------- router ---------- */
 const NAV = [
   ['Áttekintés'], ['home', 'Kezdőlap', I.home], ['lepesek', 'Teljes végigvezetés', I.steps], ['dedos', 'Mintha dedós lennék', I.bulb],
-  ['Vizsgafeladatok'], ['f1', 'Megszámlálás', '1', 1], ['f2', 'Generált vektor', '2', 2], ['f3', 'Összetett feldolgozás', '3', 3], ['f4', 'Fa, huszár, királynő', '4', 4],
+  ['Vizsgafeladatok'], ['f1', 'Megszámlálás', '1', 1], ['f2', 'Generált vektor', '2', 2], ['f3', 'Összetett feldolgozás', '3', 3], ['f4', 'Fa, kupac, huszár, királynő', '4', 4],
   ['vizsgaarchivum', 'Vizsgaarchívum', I.file],
   ['Segédanyagok'], ['import', 'Segédlet betöltése', I.download], ['pszkod', 'PszKodIDE használata', I.play], ['idesugo', 'PszKodIDE súgó a vizsgán', I.file], ['iras', 'Táblázat és kód írása', I.pen], ['seged', 'Segédszubrutinok', I.file], ['labor', 'Generátor-labor', I.flask], ['pszeudo', 'Pszeudokód-puska', I.braces],
   ['Önellenőrzés'], ['kviz', 'Gyorsteszt', I.quiz], ['proba', 'Próbavizsga', I.clock],
