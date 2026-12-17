@@ -11,6 +11,24 @@ const GEN = {
   NUM_MTX_GEN: ['mátrix', 'sorok száma', 'oszlopok száma', 'alsó határ', 'felső határ', 'Seed'],
 };
 const RULES = [
+  [/^OSSZES <- 0$/, () => `Az összes hallgatói átlag összege 0-ról indul.`],
+  [/^for S <- 1, SOROK$/, () => `Külső ciklus: végigmegyünk minden soron, vagyis minden hallgatón.`],
+  [/^VAN1 <- hamis$/, () => `Minden hallgató elején: még nem láttunk nála 1-est.`],
+  [/^SOSSZ <- 0$/, () => `Minden hallgató elején nullázzuk a jegyei összegét, különben az előző hallgatóé benne maradna.`],
+  [/^SDB <- 0$/, () => `Minden hallgató elején nullázzuk a nem 0 jegyei darabszámát.`],
+  [/^for O <- 1, OSZLOPOK$/, () => `Belső ciklus: az adott hallgató összes tárgyán (oszlopán) végigmegyünk.`],
+  [/^if T\[S,O\] = 1$/, () => `Ha ebből a tárgyból 1-est kapott…`],
+  [/^VAN1 <- igaz$/, () => `…megjegyezzük. Így a sor végén tudjuk, hogy az átlaga 1 lesz.`],
+  [/^if T\[S,O\] <> 0$/, () => `A 0 azt jelenti, hogy nem tanulja a tárgyat, ezért csak a nem 0 jegyekkel számolunk.`],
+  [/^SOSSZ <- SOSSZ \+ T\[S,O\]$/, () => `A jegyet hozzáadjuk a hallgató jegyeinek összegéhez.`],
+  [/^SDB <- SDB \+ 1$/, () => `Eggyel több jegye van, amivel átlagolni kell.`],
+  [/^if VAN1$/, () => `A sor végén: volt 1-ese?`],
+  [/^ATL <- 1$/, () => `Ha volt 1-ese, a szabály szerint az átlaga 1.`],
+  [/^ATL <- SOSSZ \/ SDB$/, () => `Ha nem volt 1-ese, az átlag a nem 0 jegyek összege osztva a darabszámukkal. A „/” valós eredményt ad, nem kerekítünk.`],
+  [/^OSSZES <- OSSZES \+ ATL$/, () => `A hallgató átlagát kerekítés nélkül hozzáadjuk az összeghez.`],
+  [/^VEGSO <- OSSZES \/ SOROK$/, () => `Az átlagok átlaga: az összeget elosztjuk a hallgatók számával.`],
+  [/^Ki: VSTR\(VEGSO, 1\)$/, () => `Kiírás egy tizedesre kerekítve. Ponttal írja ki, beadáskor tizedesvesszőt használj.`],
+  [/^NUM_MTX_GEN\(T, SOROK, OSZLOPOK, ALSO, FELSO, TSEED\)$/, () => `A segédlet legenerálja a jegymátrixot a T-be: sorok, oszlopok, alsó és felső határ, Seed, ebben a sorrendben.`],
   /* --- PszKodIDE-biztos nevekkel írt sorok --- */
   [/^SZAML <- 0$/, () => `A számlálót (SZAML) nullázzuk. Nem DB-nek hívjuk, mert a DB név már szerepel a Segedszubrutinok.txt-ben (a NUM_VEKT_GEN-ben), és a PszKodIDE-ben minden névnek egyedinek kell lennie.`],
   [/^for K <- 1, (DARAB|SOROK)$/, m => `Végigmegyünk az 1..${m[1]} indexeken (${m[1] === 'DARAB' ? 'a tömb elemein' : 'a mátrix sorain'}). A ciklusváltozó K – az I foglalt a segédletben.`],
@@ -153,6 +171,7 @@ const JELLEG_WHY = {
   'I,M,O': 'I,M,O: bemenet, közben módosul, és kimenet is.',
 };
 const ID_WHY = {
+  VAN1: 'Jelző: volt-e 1-ese az aktuális hallgatónak. Igaz/hamis, ezért Logikai.', SOSSZ: 'Egy hallgató nem 0 jegyeinek összege; egész jegyek összege, ezért Egész.', SDB: 'Egy hallgató nem 0 jegyeinek száma.', ATL: 'Egy hallgató átlaga; osztás eredménye, ezért Valós.', OSSZES: 'Az átlagok összege; valós számokat adunk össze, ezért Valós.', VEGSO: 'Az átlagok átlaga, ezt írjuk ki, ezért O is.', O: 'A belső ciklus változója (oszlop = tantárgy).',
   I: 'A for ciklus változója – minden ciklushoz kell egy.', J: 'A belső ciklus változója (egymásba ágyazott ciklusnál külön változó kell).', K: 'A (külső) ciklus változója – az I név foglalt a segédletben.',
   SZ: 'Az I másolata, amit számjegyekre bontunk.', JO: 'Jelző: megfelel-e az aktuális szám.', DB: 'Számláló.', OSSZ: 'Gyűjtőváltozó az összeghez.',
   ATLAG: 'Osztás eredménye, ezért Valós.', A1: 'Az 1. állítás értéke.', A2: 'A 2. állítás értéke.', VAN: 'Jelző: volt-e már megfelelő elem.',

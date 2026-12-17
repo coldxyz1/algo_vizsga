@@ -327,6 +327,57 @@ function sfx(n) { /* Seed rag: 1-es, 2-es, 20-as, 30-as ... */
   return { 10: 'es', 20: 'as', 30: 'as', 40: 'es', 50: 'es', 60: 'as', 70: 'es', 80: 'as', 90: 'es' }[n % 100] || 'as';
 }
 
+/* Hallgatói átlagok jegymátrixból (0 = nem tanulja; ha van 1-es, az átlag 1) */
+function buildGrades(p) {
+  const T = NUM_MTX_GEN(p.n, p.m, p.tol, p.ig, p.seed);
+  const rows = T.map((r, i) => {
+    const nz = r.filter(x => x !== 0), has1 = r.includes(1);
+    const atl = has1 ? 1 : nz.length ? nz.reduce((a, b) => a + b, 0) / nz.length : 0;
+    return { i: i + 1, r, has1, sum: nz.reduce((a, b) => a + b, 0), db: nz.length, atl };
+  });
+  const tot = rows.reduce((a, x) => a + x.atl, 0), res = tot / p.n;
+  const f4 = x => (Math.round(x * 10000) / 10000).toString().replace('.', ',');
+  return {
+    type: 't3', title: '3. feladat – hallgatói átlagok mátrixból',
+    text: `A NUM_MTX_GEN szubrutin segítségével generáljon egy ${p.n} soros, ${p.m} oszlopos mátrixot a [${p.tol}, ${p.ig}] intervallumba eső egész számokkal, ${p.seed}-${sfx(p.seed)} Seed értékkel! Minden sor egy hallgatóhoz, minden oszlop egy tantárgyhoz tartozik. A 0 azt jelenti, hogy a hallgató az adott tárgyat nem tanulja. Számítsa ki minden hallgató átlagát! Ha a hallgató bármelyik tárgyból 1-est kapott, az átlaga 1. Egyébként az átlaga a nullától különböző érdemjegyeinek számtani átlaga. Mennyi a ${p.n} hallgatói átlag számtani átlaga?<br><br><span class="tag red">FONTOS</span> A hallgatói átlagokat a további számításhoz kerekítés nélkül használja! A végeredményt egy tizedesjegyre kerekítve adja meg!`,
+    consts: `SOROK ${p.n}\nOSZLOPOK ${p.m}\nALSO ${p.tol}\nFELSO ${p.ig}\nTSEED ${p.seed}`,
+    seged: true,
+    table: [['A generált jegymátrix', 'T', 'NUM_MTX', 'M'], ['Sorindex (hallgató)', 'S', 'Egész', 'M'], ['Oszlopindex (tantárgy)', 'O', 'Egész', 'M'],
+      ['Volt-e 1-ese a hallgatónak', 'VAN1', 'Logikai', 'M'], ['A hallgató nem 0 jegyeinek összege', 'SOSSZ', 'Egész', 'M'], ['A hallgató nem 0 jegyeinek száma', 'SDB', 'Egész', 'M'],
+      ['Egy hallgató átlaga', 'ATL', 'Valós', 'M'], ['A hallgatói átlagok összege', 'OSSZES', 'Valós', 'M'], ['A végeredmény', 'VEGSO', 'Valós', 'M,O']],
+    code: `NUM_MTX_GEN(T, SOROK, OSZLOPOK, ALSO, FELSO, TSEED)
+OSSZES <- 0
+for S <- 1, SOROK
+  VAN1 <- hamis
+  SOSSZ <- 0
+  SDB <- 0
+  for O <- 1, OSZLOPOK
+    if T[S,O] = 1
+      VAN1 <- igaz
+    if T[S,O] <> 0
+      SOSSZ <- SOSSZ + T[S,O]
+      SDB <- SDB + 1
+  if VAN1
+    ATL <- 1
+  else
+    ATL <- SOSSZ / SDB
+  OSSZES <- OSSZES + ATL
+VEGSO <- OSSZES / SOROK
+Ki: VSTR(VEGSO, 1)`,
+    steps: [
+      `<b>Generálás:</b> a segédlet fejléce <code>NUM_MTX_GEN(A,N,M,TOL,IG,SEED)</code>. A sorrend: mátrix, sorok, oszlopok, alsó határ, felső határ, Seed. Mi a saját neveinkkel hívjuk: <code>NUM_MTX_GEN(T, SOROK, OSZLOPOK, ALSO, FELSO, TSEED)</code>.`,
+      `<b>A trükk:</b> minden hallgatónál (sornál) három dolgot számolsz külön: volt-e 1-ese (<code>VAN1</code>), mennyi a nem 0 jegyeinek összege (<code>SOSSZ</code>), és hány nem 0 jegye van (<code>SDB</code>). Ezeket <b>minden sor elején nullázod</b>, különben az előző hallgató adata benne maradna.`,
+      `<b>Belső ciklus (tárgyak):</b> ha a jegy 1, megjegyzed (<code>VAN1 <- igaz</code>). Ha a jegy nem 0, hozzáadod az összeghez, és eggyel növeled a darabszámot. A két <code>if</code> külön áll, mert egy 1-es egyszerre 1-es és nem 0 is.`,
+      `<b>A sor végén jön ki a hallgató átlaga:</b> ha volt 1-ese, az átlag 1, különben <code>SOSSZ / SDB</code>. Ezt kerekítés nélkül adod hozzá az <code>OSSZES</code>-hez.`,
+      `<b>A végén</b> <code>VEGSO <- OSSZES / SOROK</code>, és a <code>VSTR(VEGSO, 1)</code> egy tizedesre kerekítve írja ki. A PszKodIDE ponttal írja, beadáskor tizedesvesszőt használj.`,
+      `<b>Futtatás:</b> ${rows.filter(r => r.has1).length} hallgatónak van 1-ese (átlaguk 1). Az átlagok összege ${f4(tot)}, ezt osztod ${p.n}-zel: ${f4(res)} → beadva: <b>${fmt1(res)}</b>.`,
+    ],
+    data: { kind: 'table', head: ['Hallgató', ...Array.from({ length: p.m }, (_, j) => `${j + 1}. tárgy`), 'Van 1-ese?', 'Átlag'],
+      rows: rows.map(x => [x.i + '.', ...x.r, x.has1 ? 'igen' : 'nem', x.has1 ? '1' : `${x.sum}/${x.db} = ${f4(x.atl)}`]) },
+    answer: fmt1(res), answerKind: 'real1',
+  };
+}
+
 function buildMatrix(p) {
   const A = STR_MTX_GEN(p.n, p.m, p.len, p.seed);
   const orig = A.map(r => r.slice());
@@ -669,6 +720,7 @@ const EXAM = [
   { id: 'e3a', group: 3, build: () => buildCircles({ n: 50, rtol: 1, rig: 100, rseed: 20, stol: 1, sig: 360, sseed: 30, what: 'per' }), expect: '258,2' },
   { id: 'e3b', group: 3, build: () => buildMatrix({ n: 10, m: 5, len: 25, seed: 1, col: 3, dir: 'asc', row: 1, ocol: 5, k: 5 }), expect: 'O3EI9' },
   { id: 'e3c', group: 3, build: () => buildNeptun({ n: 100, len: 6, nseed: 1, jseed: 2, pos: 25 }), expect: 'VxtG70' },
+  { id: 'e3e', group: 3, build: () => buildGrades({ n: 10, m: 4, tol: 0, ig: 5, seed: 4 }), expect: '2,6' },
   { id: 'e3d', group: 3, reported: true, build: () => buildLetterCount({ n: 10, m: 5, len: 25, seed: 1, cls: 'lower', agg: 'min' }) },
   { id: 'e4a', group: 4, build: () => buildBST({ seq: [20, 12, 28, 8, 16, 25, 35, 10, 5, 14, 18, 30, 23, 27, 15] }) },
   { id: 'e4b', group: 4, build: () => buildBST({ seq: [18, 21, 24, 22, 10, 4, 33, 9, 5, 1, 17, 19, 25, 12, 14] }) },
@@ -700,7 +752,8 @@ const GEN = {
   },
   t3(rng) {
     const r = rng();
-    if (r < 0.25) { const n = rint(rng, 5, 10), m = rint(rng, 3, 6); return buildLetterCount({ n, m, len: pick(rng, [10, 15, 20, 25]), seed: rint(rng, 1, 20), cls: pick(rng, ['lower', 'lower', 'upper', 'digit']), agg: rng() < 0.6 ? 'min' : 'max' }); }
+    if (r < 0.15) { for (;;) { const n = pick(rng, [8, 10, 12]), m = pick(rng, [3, 4, 5]), seed = rint(rng, 1, 40); if (NUM_MTX_GEN(n, m, 0, 5, seed).every(row => row.some(x => x !== 0))) return buildGrades({ n, m, tol: 0, ig: 5, seed }); } }
+    if (r < 0.32) { const n = rint(rng, 5, 10), m = rint(rng, 3, 6); return buildLetterCount({ n, m, len: pick(rng, [10, 15, 20, 25]), seed: rint(rng, 1, 20), cls: pick(rng, ['lower', 'lower', 'upper', 'digit']), agg: rng() < 0.6 ? 'min' : 'max' }); }
     if (r < 0.5) return buildCircles({ n: pick(rng, [30, 40, 50, 60]), rtol: 1, rig: pick(rng, [50, 100, 200]), rseed: rint(rng, 1, 40), stol: 1, sig: 360, sseed: rint(rng, 1, 40), what: rng() < 0.7 ? 'per' : 'area' });
     if (r < 0.75) { const n = rint(rng, 6, 10), m = rint(rng, 3, 6); return buildMatrix({ n, m, len: pick(rng, [10, 15, 20, 25]), seed: rint(rng, 1, 20), col: rint(rng, 1, m), dir: rng() < 0.7 ? 'asc' : 'desc', row: rint(rng, 1, n), ocol: rint(rng, 1, m), k: 5 }); }
     return buildNeptun({ n: pick(rng, [50, 80, 100]), len: 6, nseed: rint(rng, 1, 20), jseed: rint(rng, 1, 20), pos: rint(rng, 5, 45) });
@@ -726,6 +779,6 @@ function checkAnswer(task, given) {
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
 root.ALGO = { Rng, KARAKTEREK, KISBETUK, NAGYBETUK, SZAMJEGYEK, EGYEB, NUM_VEKT_GEN, NUM_MTX_GEN, STR_VEKT_GEN, STR_MTX_GEN,
-  buildDigits, buildStatements, buildVector, buildCircles, buildMatrix, buildNeptun, buildBST, buildKnight, buildPalindrome, buildLetterCount, buildQueens, buildHeap, heapBuild, queensAll, bstBuild, knightTrace,
+  buildDigits, buildStatements, buildVector, buildCircles, buildMatrix, buildGrades, buildNeptun, buildBST, buildKnight, buildPalindrome, buildLetterCount, buildQueens, buildHeap, heapBuild, queensAll, bstBuild, knightTrace,
   EXAM, GEN, mulberry, checkAnswer, esc, fmt1, LEPS, LEPO, DIGIT_CONDS, STATEMENTS, LOGIC };
 })(typeof window !== 'undefined' ? window : globalThis);
