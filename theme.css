@@ -171,3 +171,11 @@ code,pre,kbd,.trace,.mono,textarea,input{font-feature-settings:"liga" 0,"calt" 0
 /* a kurzor élő marad oldalváltáskor is */
 .cur-dot,.cur-ring{view-transition-name:none}
 svg.tree text.idx{font:600 10px var(--font);fill:var(--muted)}
+/* kupac: 3. lépés soronként */
+.hfix{display:grid;gap:8px;margin:8px 0 12px}
+.hrow{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);font-size:15px;line-height:1.5}
+.hnum{font:800 22px var(--display);color:var(--accent);text-align:center;background:var(--accent-soft);border-radius:10px;padding:6px 0}
+.hmeta{font-size:13.5px;color:var(--muted);margin-bottom:3px}
+.hmeta b{color:var(--ink)}
+.hscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+@media (max-width:700px){.hscroll svg.tree{min-width:470px}}

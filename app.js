@@ -424,8 +424,43 @@ function heapSVG(arr, hi = {}) {
   for (let i = 2; i <= N; i++) { const a = P(Math.floor(i / 2)), b = P(i); lines += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`; }
   for (let i = 1; i <= N; i++) { const q = P(i), cls = hi.cur === i ? 'new' : (hi.path || []).includes(i) ? 'path' : '';
     nodes += `<circle class="${cls}" cx="${q.x}" cy="${q.y}" r="17"/><text class="${cls}" x="${q.x}" y="${q.y}">${arr[i - 1]}</text><text class="idx" x="${q.x}" y="${q.y + 27}">${i}.</text>`; }
-  return `<svg class="tree" viewBox="0 0 ${W} ${62 + D * 64}">${lines}${nodes}</svg>`;
+  return `<div class="hscroll"><svg class="tree" viewBox="0 0 ${W} ${62 + D * 64}">${lines}${nodes}</svg></div>`;
 }
+/* 3. lépés szövegesen: soronként (alulról felfelé, jobbról balra) táblázat + fa minden sor után */
+function heapFixHtml(t) {
+  const N = t.seq.length, steps = t.run.steps, lvl = i => Math.floor(Math.log2(i));
+  const groups = []; steps.forEach(st => { const d = lvl(st.L); let g = groups.find(x => x.d === d); if (!g) groups.push(g = { d, st: [] }); g.st.push(st); });
+  const rowTxt = d => d === 0 ? 'Legfelső szám' : `${d + 1}. sor, jobbról balra`;
+  let html = `<p style="font-size:15px">Csak azokkal a számokkal foglalkozol, amelyeknek <b>van gyereke</b>. Sorrend: alulról felfelé, minden sorban <b>jobbról balra</b>. Minden számnál egy kérdés: <b>nagyobb-e a kisebbik gyerekénél?</b> Ha nem, marad. Ha igen, helyet cserél azzal a gyerekkel, és az új helyén ugyanezt kérdezed.</p>
+    <div class="mini-h">A kiinduló fa</div>${heapSVG(t.seq)}`;
+  for (const g of groups) {
+    const rows = [];
+    for (const st of g.st) {
+      const x = st.x;
+      if (!st.moves.length) {
+        const a = st.before, l = a[2 * st.L - 1], r = 2 * st.L + 1 <= N ? a[2 * st.L] : null, c = r === null ? l : Math.min(l, r);
+        rows.push([x, r === null ? `${l}` : `${l}, ${r}`, c, `${x} &lt; ${c}, <b>marad</b>`]);
+      } else {
+        st.moves.forEach((m, j) => {
+          const [l, r] = m.kids, kt = r === null ? `${l}` : `${l}, ${r}`;
+          let what = `${x} &gt; ${m.v}, <b>csere</b>: a ${m.v} felmegy, a ${x} lemegy.`;
+          if (j === st.moves.length - 1) {
+            const I = st.end, a = st.after;
+            if (2 * I <= N) { const l2 = a[2 * I - 1], r2 = 2 * I + 1 <= N ? a[2 * I] : null, c2 = r2 === null ? l2 : Math.min(l2, r2);
+              what += ` A ${x} új gyerekei: ${r2 === null ? l2 : l2 + ' és ' + r2}. ${x} &lt; ${c2}, ezért <b>megáll</b>.`; }
+            else what += ` Lent már nincs gyereke, ezért <b>megáll</b>.`;
+          } else what += ` A ${x} új helyén is vannak gyerekek, ezért folytatod.`;
+          rows.push([x, kt, m.v, what]);
+        });
+      }
+    }
+    html += `<div class="mini-h" style="margin-top:18px">${rowTxt(g.d)}</div>
+      <div class="hfix">${rows.map(r => `<div class="hrow"><div class="hnum">${r[0]}</div><div><div class="hmeta">Gyerekei: <b>${r[1]}</b> · kisebbik: <b>${r[2]}</b></div><div>${r[3]}</div></div></div>`).join('')}</div>
+      <div class="mini-h">${g.d === 0 ? '<span style="color:var(--ok)">Kész kupac</span>' : 'A fa ezután'}</div>${heapSVG(g.st[g.st.length - 1].after)}`;
+  }
+  return html + `<p class="hint">Ellenőrzés: minden szám kisebb a két gyerekénél, és a tetején a legkisebb (${t.root}) áll.</p>`;
+}
+
 function heapCard(t, opts = {}) {
   const card = h('div', { class: 'card' }), done = okHook(card, opts);
   const N = t.seq.length, steps = t.run.steps, last = Math.floor(N / 2);
@@ -445,12 +480,13 @@ function heapCard(t, opts = {}) {
       </div>
       <p class="hint">Gyors felismerés: ha a feladat „kupacot” vagy „kupacrendezést” említ, a tömb sorrendje adja a kezdő fát. Ha „keresőfát” és „beszúrást”, akkor egyesével építesz.</p>
     </div></details>
-    <details open><summary>${I.tree}1. lépés: az alap fa kirajzolása (olvasási sorrendben)</summary><div class="body">
+    <details open><summary>${I.tree}1–2. lépés: az alap fa kirajzolása (olvasási sorrendben)</summary><div class="body">
       <p style="font-size:15px">Rajzolj egy üres „karácsonyfát”: legfelül <b>1</b> kör, alatta <b>2</b>, alatta <b>4</b>, alatta <b>8</b>. Mindegyik kör két kört kap maga alá. Ezután a tömb számait <b>úgy írod bele, ahogy olvasol</b>: sorról sorra, balról jobbra. Semmit nem hasonlítasz össze, csak sorban beírod.</p>
       <div class="row"><button data-a="f-next">Következő szám ${I.next}</button><button class="ghost" data-a="f-all">Mind beírva</button><button class="ghost" data-a="f-reset">Újra</button></div>
       <div class="log" data-r="flog"></div>
       <div data-r="fsvg"></div>
     </div></details>
+    <details open><summary>${I.tree}3. lépés: javítás cserékkel, soronként</summary><div class="body">${heapFixHtml(t)}</div></details>
     <details open><summary>${I.tree}Papíron, kód nélkül: a teljes sablon</summary><div class="body"><ol class="steps">
       <li><b>Rajzold fel a tömböt fának, sorrendben:</b> az 1. elem a gyökér, a következő kettő alatta (2., 3.), aztán négy (4–7.), aztán nyolc (8–15.), mindig balról jobbra. A szabály: az i. elem gyerekei a 2i. és a 2i+1. elem. Ez még <b>nem</b> kupac, csak a kiinduló fa.</li>
       <li><b>Hátulról kezdve javíts:</b> az utolsó elem, aminek van gyereke, a ${N} DIV 2 = <b>${last}.</b> elem (${t.seq[last - 1]}). Innen haladsz visszafelé a ${last}., ${last - 1}., …, 1. elemig.</li>
